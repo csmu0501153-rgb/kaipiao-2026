@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>開票夜大樂透</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Oswald:wght@500;700&display=swap">
+<style>
+/* Layout: election-night broadcast — sticky live score strip, red ticker, four tabbed stages, full-screen reveal overlay */
+:root{
+  --bg:#0a1430; --panel:#111e44; --panel2:#182a5c; --line:#2a3d74; --fg:#eef2ff; --muted:#97a3cc;
+  --red:#e8343b; --red-deep:#a8151c; --gold:#ffc83d; --kmt:#4a86ff; --dpp:#25b860; --oth:#b4b7c8;
+  --good:#3ee08a; --bad:#ff5a5f;
+  --display:"Noto Sans TC","PingFang TC","Heiti TC",system-ui,sans-serif;
+  --num:"Oswald","Noto Sans TC","PingFang TC",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{color:var(--fg);font-family:var(--display);font-size:15px;line-height:1.55;
+  background:
+    radial-gradient(1200px 500px at 80% -10%, rgba(232,52,59,.18), transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, rgba(74,134,255,.16), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 4px),
+    var(--bg);
+  min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+
+/* header */
+header{padding-block:22px 10px}
+.brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.live{display:inline-flex;align-items:center;gap:6px;background:var(--red);color:#fff;font-weight:900;font-size:12px;letter-spacing:.12em;padding:3px 9px 3px 8px;border-radius:3px}
+.live i{width:8px;height:8px;border-radius:50%;background:#fff;animation:blink 1.1s infinite}
+@keyframes blink{50%{opacity:.2}}
+h1{margin:0;font-size:clamp(28px,6vw,46px);font-weight:900;letter-spacing:.02em;line-height:1.1;text-wrap:balance}
+h1 em{font-style:normal;color:var(--gold)}
+.sub{color:var(--muted);font-size:13px;letter-spacing:.06em;margin-top:6px}
+.hdr-tools{margin-left:auto;display:flex;gap:8px;align-items:center}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted);background:rgba(10,20,48,.6)}
+.chip.ok{color:var(--good);border-color:rgba(62,224,138,.4)}
+.iconbtn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 10px;font-size:12px}
+
+/* score strip */
+.strip{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(10,20,48,.92);backdrop-filter:blur(8px);border-block:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--bg)}
+.strip .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-block:8px}
+.sc{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 10px;border-radius:8px;background:var(--panel);border-left:4px solid var(--pc)}
+.sc .rk{font-family:var(--num);font-size:13px;color:var(--muted);width:18px}
+.sc .rk.first{color:var(--gold)}
+.sc .nm{flex:1;min-width:0;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .pt{font-family:var(--num);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.sc.bump{animation:bump .6s}
+@keyframes bump{30%{transform:scale(1.07);background:var(--panel2)}}
+@media (max-width:560px){.strip .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}.sc .pt{font-size:19px}}
+
+/* ticker */
+.ticker{background:linear-gradient(90deg,var(--red-deep),var(--red));overflow:hidden;white-space:nowrap;font-size:13px;font-weight:700}
+.ticker .lab{position:relative;z-index:1;display:inline-block;background:var(--gold);color:#2a1a00;padding:5px 12px;font-weight:900;letter-spacing:.1em}
+.ticker .run{display:inline-block;padding-left:100%;animation:run 38s linear infinite}
+.ticker .run span{margin-right:48px}
+.tick-row{display:flex;align-items:stretch}
+.tick-row .vp{overflow:hidden;flex:1;padding:5px 0}
+@keyframes run{to{transform:translateX(-100%)}}
+
+/* tabs */
+nav.tabs{display:flex;gap:6px;margin-block:18px 14px;overflow-x:auto;padding-bottom:2px}
+nav.tabs button{flex:1 0 auto;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 14px;font-weight:700;font-size:15px;color:var(--muted);display:flex;gap:8px;align-items:center;justify-content:center}
+nav.tabs button b{font-family:var(--num);font-size:13px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--panel2)}
+nav.tabs button[aria-selected="true"]{color:var(--fg);border-color:var(--gold);background:var(--panel2)}
+nav.tabs button[aria-selected="true"] b{background:var(--gold);color:#2a1a00}
+main{padding-bottom:60px}
+section.stage{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{margin:0 0 4px;font-size:20px;font-weight:900}
+.card h3{margin:0;font-size:17px;font-weight:900}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--gold);font-weight:900}
+
+/* players */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pfield{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:var(--panel2);border-top:4px solid var(--pc)}
+.pfield label{font-size:12px;color:var(--muted);letter-spacing:.08em}
+.pfield input{font:inherit;font-size:18px;font-weight:700;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.rule{padding:14px;border-radius:10px;background:var(--panel2)}
+.rule h4{margin:0 0 6px;font-size:15px}
+.rule ul{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px}
+.rule li b{color:var(--fg)}
+.pts{font-family:var(--num);color:var(--gold);font-weight:700}
+
+/* ballot */
+.who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.who button{border:2px solid transparent;background:var(--panel);border-radius:10px;padding:10px 6px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.who button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who button small{font-size:11px;color:var(--muted);font-weight:500}
+.who button[aria-pressed="true"]{border-color:var(--pc);background:var(--panel2)}
+@media (max-width:480px){.who{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ballot{background:#f4efe1;color:#1d1a14;border-radius:6px;padding:18px;box-shadow:0 18px 40px rgba(0,0,0,.35);position:relative}
+.ballot::before{content:"";position:absolute;inset:8px;border:1.5px solid #c9bea0;border-radius:3px;pointer-events:none}
+.ballot-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;border-bottom:2px solid #1d1a14;padding-bottom:8px;margin-bottom:6px;position:relative}
+.ballot-hd h3{font-size:20px;font-weight:900}
+.ballot-hd .owner{font-weight:900;color:var(--pcd)}
+.bsec{padding-block:12px;border-bottom:1px dashed #b9ad8c;position:relative}
+.bsec:last-of-type{border-bottom:0}
+.bsec-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.bsec-hd .city{font-size:17px;font-weight:900}
+.bsec-hd .city small{font-weight:500;color:#6d6450;font-size:12px;margin-left:6px}
+.dbl{margin-left:auto;border:1.5px dashed #a0947a;background:transparent;color:#6d6450;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.dbl[aria-pressed="true"]{background:var(--red);border:1.5px solid var(--red);color:#fff}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.opt{position:relative;border:1.5px solid #1d1a14;background:#fffdf6;border-radius:4px;padding:10px 8px 10px 34px;text-align:left;min-height:62px;min-width:0}
+.opt .no{position:absolute;left:8px;top:10px;width:20px;height:20px;border:1.5px solid #1d1a14;border-radius:50%;font-family:var(--num);font-size:12px;display:grid;place-items:center}
+.opt .n{display:block;font-weight:900;font-size:16px;line-height:1.2}
+.opt .pa{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;padding:0 6px;border-radius:3px;color:#fff;background:var(--pcol)}
+.opt .sub{display:block;font-size:11px;color:#6d6450;margin-top:2px;line-height:1.3}
+.opt .upset{position:absolute;right:6px;top:6px;font-size:10px;font-weight:900;color:var(--red-deep)}
+.opt .stamp{position:absolute;right:8px;bottom:6px;width:36px;height:36px}
+.opt[aria-pressed="true"]{background:#fff3f1;border-color:var(--red)}
+.stamp{display:block;color:var(--red);opacity:.92}
+.stamp.pop{animation:stampin .32s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stampin{0%{transform:scale(2.4) rotate(-25deg);opacity:0}100%{transform:scale(1) rotate(-8deg);opacity:.92}}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:40px;height:40px;border-radius:8px;border:1.5px solid #1d1a14;background:#fffdf6;font-size:20px;font-weight:900;color:#1d1a14}
+.step output{font-family:var(--num);font-size:30px;font-weight:700;width:56px;text-align:center}
+.council{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.council .box{border:1.5px solid #1d1a14;border-radius:4px;padding:10px;background:#fffdf6;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.council .lab{font-weight:900}
+.council .lab small{display:block;font-weight:500;font-size:11px;color:#6d6450}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.yn .opt{padding-left:12px;text-align:center}
+.yn .opt .n{font-size:20px}
+.lockbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.btn{border:0;border-radius:10px;padding:12px 18px;font-weight:900;font-size:16px;background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red-deep)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--red-deep)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.gold{background:var(--gold);color:#2a1a00;box-shadow:0 4px 0 #b8860b}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);box-shadow:none;color:var(--fg)}
+.ballot .btn.ghost{color:#1d1a14;border-color:#1d1a14}
+.sealed{display:grid;place-items:center;text-align:center;gap:10px;padding:34px 16px;background:repeating-linear-gradient(45deg,#e6dcc3 0 10px,#efe6cf 10px 20px);border-radius:6px;color:#1d1a14}
+.seal{width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:900;font-size:22px;box-shadow:inset 0 0 0 5px rgba(255,255,255,.35);transform:rotate(-10deg)}
+.warn{color:var(--red-deep);font-weight:700;font-size:13px}
+
+/* reveal board */
+.status-row{display:flex;gap:8px;flex-wrap:wrap}
+.status-row .chip b{color:var(--fg)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.rbox{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:150px}
+.rbox .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rbox .t h3{font-size:18px}
+.rbox .t small{color:var(--muted)}
+.rbox.done{background:linear-gradient(160deg,var(--panel2),#22163a)}
+.rbox .res{display:flex;align-items:center;gap:10px}
+.rbox .res .w{font-size:20px;font-weight:900}
+.rbox .res .stamp{width:42px;height:42px}
+.rbox .btns{margin-top:auto;display:flex;gap:8px;align-items:center}
+.rbox .btn{flex:1;padding:10px}
+.undo{background:transparent;border:0;color:var(--muted);font-size:12px;text-decoration:underline}
+.mini{display:flex;gap:4px;flex-wrap:wrap}
+.mini span{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--bg);border-left:3px solid var(--pc)}
+.mini span.ok{color:var(--good)}
+.mini span.no{color:var(--bad)}
+.wagers{display:grid;gap:8px}
+.wg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--bg);border-left:4px solid var(--pc)}
+.wg .nm{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wg .ctl{display:flex;align-items:center;gap:4px}
+.wg .ctl button{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:4px 8px;font-size:12px;font-weight:700}
+.wg .ctl output{font-family:var(--num);font-size:20px;min-width:44px;text-align:center;color:var(--gold)}
+.wg .meta{grid-column:1/-1;font-size:11px;color:var(--muted)}
+
+/* leaderboard */
+.board{position:relative}
+.lrow{position:absolute;left:0;right:0;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--panel2);border-left:6px solid var(--pc);transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+.lrow .rank{font-family:var(--num);font-size:34px;font-weight:700;color:var(--muted);text-align:center}
+.lrow.r1 .rank{color:var(--gold)}
+.lrow .nm{font-size:20px;font-weight:900;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .bd{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.lrow .bd span{font-size:12px;color:var(--muted);background:var(--bg);border-radius:4px;padding:1px 7px}
+.lrow .bd span b{color:var(--fg);font-family:var(--num)}
+.lrow .tot{font-family:var(--num);font-size:40px;font-weight:700}
+.champ{text-align:center;padding:26px 16px;border-radius:14px;background:radial-gradient(circle at 50% 0%,rgba(255,200,61,.35),transparent 70%),var(--panel);border:1px solid var(--gold)}
+.champ .crown{font-size:13px;letter-spacing:.3em;color:var(--gold);font-weight:900}
+.champ .who2{font-size:clamp(34px,8vw,60px);font-weight:900;line-height:1.1;margin-top:6px}
+.champ .s{font-family:var(--num);font-size:22px;color:var(--gold)}
+
+/* overlay */
+#ov{position:fixed;inset:0;z-index:50;background:rgba(4,8,22,.86);backdrop-filter:blur(6px);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow-y:auto}
+.ovc{width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.ovc h2{margin:0;font-size:24px;font-weight:900;text-wrap:balance}
+.ov-pick{display:grid;gap:8px}
+.ov-pick button{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:12px 14px;font-size:18px;font-weight:900}
+.ov-pick button small{font-size:12px;font-weight:500;color:var(--muted)}
+.ov-pick button .dot{width:12px;height:12px;border-radius:50%;background:var(--pcol);flex:none}
+.ov-pick button:hover{border-color:var(--gold)}
+.slot{position:relative;height:120px;border-radius:12px;background:#050a1c;border:2px solid var(--line);display:grid;place-items:center;overflow:hidden}
+.slot::before,.slot::after{content:"";position:absolute;left:0;right:0;height:30px;z-index:1}
+.slot::before{top:0;background:linear-gradient(#050a1c,transparent)}
+.slot::after{bottom:0;background:linear-gradient(transparent,#050a1c)}
+.slot .v{font-size:clamp(34px,9vw,52px);font-weight:900;letter-spacing:.06em}
+.slot .v.num{font-family:var(--num)}
+.slot.win{border-color:var(--red);box-shadow:0 0 0 4px rgba(232,52,59,.25),0 0 50px rgba(232,52,59,.45)}
+.slot .stamp{position:absolute;right:14px;bottom:10px;width:64px;height:64px;z-index:2}
+.slot .tag{position:absolute;left:14px;top:10px;z-index:2;font-size:12px;font-weight:900;padding:2px 8px;border-radius:4px;background:var(--red);color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two .slot{height:110px}
+.two .cap{text-align:center;font-weight:900;margin-top:6px}
+.prs{display:grid;gap:6px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 12px;border-radius:8px;background:var(--panel2);border-left:4px solid var(--pc);animation:slidein .35s both}
+.pr .nm{font-weight:900;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr .nm small{font-weight:500;color:var(--muted);margin-left:6px}
+.pr .mk{font-weight:900}
+.pr .d{font-family:var(--num);font-size:22px;font-weight:700;min-width:56px;text-align:right}
+.pos{color:var(--good)} .neg{color:var(--bad)} .zero{color:var(--muted)}
+@keyframes slidein{from{opacity:0;transform:translateX(-14px)}}
+.count{font-family:var(--num);font-size:clamp(90px,24vw,160px);font-weight:700;text-align:center;line-height:1;color:var(--gold);animation:beat .9s}
+@keyframes beat{0%{transform:scale(1.6);opacity:0}30%{opacity:1}100%{transform:scale(1)}}
+.ov-row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.in2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.in2 label{display:flex;flex-direction:column;gap:6px;font-weight:700}
+.in2 input{font-family:var(--num);font-size:30px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+.flash{position:fixed;inset:0;z-index:49;pointer-events:none;background:#fff;animation:flash .5s forwards}
+@keyframes flash{from{opacity:.5}to{opacity:0}}
+#fx{position:fixed;inset:0;z-index:60;pointer-events:none;width:100%;height:100%}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;background:var(--gold);color:#2a1a00;font-weight:900;padding:10px 16px;border-radius:10px;max-width:calc(100% - 32px)}
+footer{color:var(--muted);font-size:12px;padding-block:10px 30px}
+
+/* hero: countdown + six-city board */
+header{position:relative;overflow:hidden}
+.beams{position:absolute;inset:-40% -20% auto;height:180%;pointer-events:none;z-index:-1;opacity:.5;
+  background:conic-gradient(from 200deg at 30% 0%,transparent 0 8deg,rgba(255,200,61,.10) 10deg 16deg,transparent 18deg 40deg,rgba(232,52,59,.12) 42deg 50deg,transparent 52deg);
+  animation:sweep 9s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:rotate(-8deg)}to{transform:rotate(10deg)}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;padding-block:6px 14px}
+@media (max-width:700px){.hero{grid-template-columns:1fr}}
+.clockbox{background:#050a1c;border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;justify-content:center}
+.clockbox .lab{font-size:12px;letter-spacing:.16em;color:var(--muted);font-weight:900}
+.clock{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:clamp(40px,9vw,64px);font-weight:700;line-height:1.05;color:var(--red);text-shadow:0 0 18px rgba(232,52,59,.65)}
+.clock.on{color:var(--gold);text-shadow:0 0 18px rgba(255,200,61,.55)}
+.clockbox .note{font-size:12px;color:var(--muted)}
+.board6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tile{position:relative;border-radius:10px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);min-width:0;overflow:hidden}
+.tile .c{font-size:12px;color:var(--muted);font-weight:700}
+.tile .w{font-size:18px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.pending .w{color:var(--muted);animation:blink 1.4s infinite}
+.tile.done{background:var(--tc);border-color:transparent}
+.tile.done .c{color:rgba(255,255,255,.8)}
+.tile.done .w{color:#fff}
+.tile.done::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-100%);animation:shine 2.8s 1}
+@keyframes shine{to{transform:translateX(100%)}}
+.lead{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lead b{color:var(--gold)}
+.lead .gap{font-family:var(--num);color:var(--fg)}
+.lc{align-self:center;text-align:center;font-size:clamp(28px,7vw,42px);font-weight:900;color:#2a1a00;background:var(--gold);padding:8px 20px;border-radius:10px;transform:rotate(-3deg);animation:lcin .5s cubic-bezier(.2,1.6,.4,1)}
+.lc small{display:block;font-size:15px}
+@keyframes lcin{from{transform:scale(3) rotate(-12deg);opacity:0}}
+.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translate(-8px,3px)}40%{transform:translate(7px,-4px)}60%{transform:translate(-5px,2px)}80%{transform:translate(3px,-1px)}}
+.seal{animation:stampin .4s cubic-bezier(.2,1.6,.4,1)}
+.pr .cnt{font-size:11px;color:var(--muted);display:block}
+.codebox{width:100%;min-height:64px;font:12px/1.4 ui-monospace,Menlo,monospace;border-radius:6px;border:1.5px solid #1d1a14;background:#fffdf6;color:#1d1a14;padding:8px;resize:vertical}
+.imp summary{cursor:pointer;font-weight:900;font-size:16px}
+.imp textarea{width:100%;min-height:80px;font:13px/1.4 ui-monospace,Menlo,monospace;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:10px;margin-block:10px}
+.guide{border-color:var(--gold)}
+.imp-link{width:100%;min-height:52px;font:13px/1.4 ui-monospace,Menlo,monospace;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:10px;resize:none}
+.guide ol{margin:6px 0 0;padding-left:20px;font-size:14px}
+.guide ol b{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.ticker .run{animation:none;padding-left:16px}}
+</style>
+
+</head>
+<body>
+<header class="wrap">
+  <div class="brand">
+    <span class="live"><i></i>LIVE</span>
+    <div class="hdr-tools">
+      <span class="chip" id="sync">連線中…</span>
+      <button class="iconbtn" id="snd" data-act="sound" aria-pressed="true">音效 開</button>
+    </div>
+  </div>
+  <h1 style="margin-top:10px">開票夜<em>大樂透</em></h1>
+  <div class="sub">2026 九合一 ・ 11/28 開票特別節目 ・ 4 人對決</div>
+  <div class="beams" aria-hidden="true"></div>
+  <div class="hero">
+    <div class="clockbox"><span class="lab" id="clk-lab">投票截止倒數</span><span class="clock" id="clk">--:--:--</span><span class="note" id="clk-note">16:00 投票截止，隨即開票</span></div>
+    <div class="board6" id="board6"></div>
+  </div>
+</header>
+
+<div class="strip"><div class="wrap" id="strip"></div></div>
+<div class="ticker"><div class="tick-row"><span class="lab">開票快報</span><div class="vp"><div class="run">
+  <span>六都市長 23 人角逐，今晚揭曉</span><span>台北 6 人、新北 3 人、桃園 2 人、台中 3 人、台南 4 人、高雄 5 人</span><span>桃園市議員應選 65 席，比上屆多 2 席</span><span>第 1 選區（桃園區）應選 12 席，19 人搶位</span><span>佀廣洋 14 號 無黨籍 能否闖關？</span><span>每人兩張加倍卡，押最有把握的都</span>
+</div></div></div></div>
+
+<main class="wrap">
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="players"><b>1</b>選手報名</button>
+    <button role="tab" data-tab="ballot"><b>2</b>填選票</button>
+    <button role="tab" data-tab="reveal"><b>3</b>開獎</button>
+    <button role="tab" data-tab="board"><b>4</b>總排名</button>
+  </nav>
+  <section class="stage" id="stage"></section>
+</main>
+<footer class="wrap">候選人與號次依中選會 10/27 號次抽籤公告整理；台北、台南、高雄的小黨與無黨籍候選人合併為「其他候選人」一個選項。同步透過 ntfy.sh 公開中繼，拿到連結的人都能看到和修改這場比賽。</footer>
+
+<div id="ov" hidden></div>
+<canvas id="fx" hidden></canvas>
+
+<script>
+(() => {
+'use strict';
+/* ---------- data ---------- */
+const PARTY = {kmt:['國民黨','var(--kmt)'], dpp:['民進黨','var(--dpp)'], ind:['無黨籍','var(--oth)'], oth:['小黨／無黨','var(--oth)']};
+const CITIES = [
+  {key:'tpe', name:'台北市', opts:[
+    {k:'shen', n:'沈伯洋', p:'dpp', no:3},
+    {k:'chiang', n:'蔣萬安', p:'kmt', no:5, inc:true},
+    {k:'other', n:'其他候選人', p:'oth', sub:'郭璽・林志成・蕭文乾・唐新民'}]},
+  {key:'ntpc', name:'新北市', opts:[
+    {k:'su', n:'蘇巧慧', p:'dpp', no:1},
+    {k:'li', n:'李四川', p:'kmt', no:3},
+    {k:'suh', n:'蘇輝湟', p:'ind', no:2}]},
+  {key:'tyc', name:'桃園市', opts:[
+    {k:'huang', n:'黃世杰', p:'dpp', no:1},
+    {k:'chang', n:'張善政', p:'kmt', no:2, inc:true}]},
+  {key:'txg', name:'台中市', opts:[
+    {k:'ho', n:'何欣純', p:'dpp', no:1},
+    {k:'chiang', n:'江啟臣', p:'kmt', no:3},
+    {k:'hung', n:'洪麗華', p:'oth', no:2, party:'司法正義黨'}]},
+  {key:'tnn', name:'台南市', opts:[
+    {k:'chen', n:'陳亭妃', p:'dpp', no:3},
+    {k:'hsieh', n:'謝龍介', p:'kmt', no:2},
+    {k:'other', n:'其他候選人', p:'oth', sub:'蕭燐洪・葉人文'}]},
+  {key:'khh', name:'高雄市', opts:[
+    {k:'lai', n:'賴瑞隆', p:'dpp', no:5},
+    {k:'ko', n:'柯志恩', p:'kmt', no:3},
+    {k:'other', n:'其他候選人', p:'oth', sub:'張靜・王肇民・洪方隆'}]},
+];
+const SEATS = 65;
+const PIDS = ['p1','p2','p3','p4'];
+const PCOL = ['#ffb020','#ff5fa2','#3ad1e0','#b69cff'];
+const PCOL_DARK = ['#a86a00','#c2256f','#0f8794','#6a4fd0'];
+const isUpset = o => o.p !== 'kmt' && o.p !== 'dpp';
+const partyName = o => o.party || PARTY[o.p][0];
+const cityOf = k => CITIES.find(c => c.key === k);
+const optOf = (c,k) => c.opts.find(o => o.k === k);
+
+const DBL_MAX = 2;
+const dbls = p => Array.isArray(p.dbls) ? p.dbls : [];
+const defPlayer = i => ({name:'選手' + (i+1), picks:{}, dbls:[], kmt:30, dpp:28, sgy:null, wager:0, locked:false, wLocked:false});
+const defRes = () => ({win:{}, kmt:null, dpp:null, sgy:null, rev:{}});
+const S = {players:{}, res:defRes()};
+PIDS.forEach((id,i) => S.players[id] = defPlayer(i));
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pc = id => PCOL[PIDS.indexOf(id)];
+const pname = id => S.players[id].name || ('選手' + (PIDS.indexOf(id)+1));
+const ls = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const sgn = n => n > 0 ? '+' + n : String(n);
+const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : 'zero';
+function stampSVG(extra=''){
+  return `<svg class="stamp ${extra}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="5"/><path d="M30 13v38M30 30l13 7" stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"/></svg>`;
+}
+/* ---------- ballot code (remote players without an account) ---------- */
+const CODE_RE = /EV1\.([A-Za-z0-9+/=]+)/;
+function encodeBallot(p){
+  const o = {n:p.name, p:p.picks, d:dbls(p), k:p.kmt, g:p.dpp, s:p.sgy};
+  return 'EV1.' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+}
+function ballotMessage(p){ return `【開票夜大樂透】${p.name} 的選票代碼，請主持人貼到「填選票」頁匯入：\n${encodeBallot(p)}`; }
+function decodeBallot(text){
+  const m = String(text || '').match(CODE_RE); if(!m) return null;
+  let o; try{ o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); }catch{ return null; }
+  if(!o || typeof o !== 'object') return null;
+  const picks = {};
+  CITIES.forEach(c => { const v = o.p && o.p[c.key]; if(typeof v === 'string' && optOf(c, v)) picks[c.key] = v; });
+  const ds = Array.isArray(o.d) ? [...new Set(o.d.filter(k => typeof k === 'string' && cityOf(k)))].slice(0, DBL_MAX) : [];
+  const n = v => Math.max(0, Math.min(SEATS, parseInt(v, 10) || 0));
+  let k = n(o.k), g = n(o.g); if(k + g > SEATS) g = SEATS - k;
+  return {name:String(o.n || '').slice(0,10), picks, dbls:ds, kmt:k, dpp:g, sgy:o.s === 'yes' || o.s === 'no' ? o.s : null};
+}
+let impOpen = false, impText = '';
+
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+
+/* ---------- scoring ---------- */
+function cityPts(id, c){
+  const r = S.res; if(!r.rev[c.key]) return null;
+  const p = S.players[id], pick = p.picks[c.key], w = r.win[c.key], d = dbls(p).includes(c.key);
+  if(!pick) return 0;
+  if(pick === w) return d ? 20 : 10;
+  return d ? -10 : 0;
+}
+function councilParts(id){
+  const r = S.res; if(!r.rev.council) return null;
+  const out = {};
+  ['kmt','dpp'].forEach(f => {
+    const diffs = PIDS.map(x => Math.abs(S.players[x][f] - r[f]));
+    const mine = Math.abs(S.players[id][f] - r[f]), min = Math.min(...diffs);
+    out[f] = {diff:mine, pts: mine === 0 ? 30 : mine === min ? 15 : 0};
+  });
+  return out;
+}
+function councilPts(id){const c = councilParts(id); return c ? c.kmt.pts + c.dpp.pts : null}
+function preFinal(id){
+  let t = 0; CITIES.forEach(c => t += cityPts(id,c) || 0); t += councilPts(id) || 0; return t;
+}
+const maxWager = id => Math.max(preFinal(id), 20);
+function finalPts(id){
+  const r = S.res; if(!r.rev.final) return null;
+  const p = S.players[id]; if(!p.sgy) return 0;
+  const w = Math.min(p.wager || 0, maxWager(id));
+  return p.sgy === r.sgy ? w : -w;
+}
+const total = id => preFinal(id) + (finalPts(id) || 0);
+function ranks(){
+  const arr = PIDS.map(id => ({id, t:total(id)})).sort((a,b) => b.t - a.t || PIDS.indexOf(a.id) - PIDS.indexOf(b.id));
+  let last = null, rk = 0; arr.forEach((x,i) => { if(x.t !== last){rk = i+1; last = x.t} x.rk = rk; });
+  return arr;
+}
+const revCount = () => CITIES.filter(c => S.res.rev[c.key]).length + (S.res.rev.council?1:0) + (S.res.rev.final?1:0);
+
+/* ---------- sound ---------- */
+let AC = null, soundOn = ls.get('egs-sound') !== false;
+function ac(){ if(!soundOn) return null; try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); }catch{AC=null} return AC; }
+function tone(f, dur=.06, type='square', vol=.06, when=0){
+  const a = ac(); if(!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + when;
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+}
+const sTick = () => tone(880 + Math.random()*200, .035, 'square', .035);
+const sLand = () => { [523,659,784,1046].forEach((f,i) => tone(f,.5,'triangle',.08,i*.07)); };
+const sBoom = () => { tone(70,.5,'sine',.25); tone(110,.35,'sawtooth',.05); };
+const sBeat = () => { tone(60,.18,'sine',.3); tone(90,.12,'sine',.15,.16); };
+const sGood = () => { tone(988,.12,'triangle',.06); tone(1318,.2,'triangle',.06,.09); };
+const sBad = () => tone(180,.25,'sawtooth',.04);
+
+/* ---------- persistence: room id in ?room=, synced through the ntfy.sh relay ---------- */
+const RELAY = 'https://ntfy.sh/';
+const RKEYS = [...CITIES.map(c => c.key), 'council', 'final'];
+const LSKEY = 'kaipiao-2026-';
+let room = new URLSearchParams(location.search).get('room');
+if(!room || !/^kp26-[a-f0-9]{16}$/.test(room)){
+  const hex = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2,'0')).join('');
+  room = 'kp26-' + hex;
+  try{ history.replaceState(null, '', location.pathname + '?room=' + room + location.hash); }catch{}
+}
+const shareURL = () => location.origin + location.pathname + '?room=' + room;
+let db = null;            /* truthy once the relay is connected; views use it to hide the offline fallbacks */
+const meta = {};          /* section -> {ts: last edit time, seen: last time the relay held a copy} */
+const timers = {};
+const isSec = s => PIDS.includes(s) || (typeof s === 'string' && s.startsWith('r-') && RKEYS.includes(s.slice(2)));
+function resSection(k){
+  const r = S.res, o = {rev: !!r.rev[k]};
+  if(k === 'council'){ o.kmt = r.kmt; o.dpp = r.dpp; } else if(k === 'final'){ o.sgy = r.sgy; } else o.win = r.win[k] ?? null;
+  return o;
+}
+function normPlayer(id, v){
+  return Object.assign(defPlayer(PIDS.indexOf(id)), v, {picks:Object.assign({}, v.picks||{}), dbls:Array.isArray(v.dbls) ? v.dbls.slice(0,DBL_MAX) : []});
+}
+function applySection(sec, d){
+  if(PIDS.includes(sec)){ S.players[sec] = normPlayer(sec, d); return; }
+  const k = sec.slice(2); S.res.rev[k] = !!d.rev;
+  if(k === 'council'){ S.res.kmt = d.kmt ?? null; S.res.dpp = d.dpp ?? null; }
+  else if(k === 'final'){ S.res.sgy = d.sgy ?? null; }
+  else S.res.win[k] = d.win ?? null;
+}
+function cacheLocal(){ ls.set(LSKEY + room, {S, meta}); }
+function save(sec){
+  meta[sec] = Object.assign(meta[sec] || {}, {ts: Date.now()});
+  cacheLocal();
+  clearTimeout(timers[sec]); timers[sec] = setTimeout(() => post(sec), 500);
+}
+async function post(sec, tries = 0){
+  const d = PIDS.includes(sec) ? S.players[sec] : resSection(sec.slice(2));
+  const body = JSON.stringify({sec, ts: meta[sec].ts, d});
+  try{
+    const r = await fetch(RELAY + room, {method:'POST', body});
+    if(!r.ok) throw new Error(String(r.status));
+    meta[sec].seen = Date.now();
+  }catch(e){
+    if(tries < 5) setTimeout(() => post(sec, tries + 1), 1500 * (tries + 1));
+    else toast('同步失敗，請檢查網路後再點一次');
+  }
+}
+let prevRev = null, booted = false, rTimer = null;
+function afterRemote(){
+  const nowRev = RKEYS.filter(k => S.res.rev[k]);
+  if(booted && prevRev){
+    const fresh = nowRev.filter(k => !prevRev.includes(k) && !localPlayed.has(k));
+    if(fresh.length && ov.hidden) playReveal(fresh[fresh.length-1]);
+  }
+  prevRev = nowRev; cacheLocal(); render();
+}
+function setSync(text, ok){ const s = $('#sync'); s.textContent = text; s.classList.toggle('ok', !!ok); }
+function connect(){
+  const cached = ls.get(LSKEY + room);
+  if(cached && cached.S && cached.meta){
+    Object.keys(cached.meta).forEach(sec => { if(!isSec(sec)) return; meta[sec] = cached.meta[sec];
+      applySection(sec, PIDS.includes(sec) ? (cached.S.players||{})[sec] || {} : (() => { const k = sec.slice(2), r = cached.S.res || {}; return {rev:(r.rev||{})[k], win:(r.win||{})[k], kmt:r.kmt, dpp:r.dpp, sgy:r.sgy}; })()); });
+    prevRev = RKEYS.filter(k => S.res.rev[k]);
+  }
+  render();
+  let es;
+  try{ es = new EventSource(RELAY + room + '/sse?since=all'); }catch{ setSync('無法連線，只能本機玩'); return; }
+  const slow = setTimeout(() => { if(!db) setSync('連線較慢，資料可能不是最新'); }, 10000);
+  es.onopen = () => {
+    clearTimeout(slow); const first = !db; db = {}; setSync('即時同步中', true);
+    if(first){ render(); setTimeout(() => { booted = true; prevRev = RKEYS.filter(k => S.res.rev[k]); }, 2500); }
+  };
+  es.onmessage = ev => {
+    let m, o; try{ m = JSON.parse(ev.data); o = JSON.parse(m.message); }catch{ return; }
+    if(!o || !isSec(o.sec) || typeof o.ts !== 'number' || !o.d || typeof o.d !== 'object') return;
+    const cur = meta[o.sec] || (meta[o.sec] = {ts:0, seen:0});
+    cur.seen = Math.max(cur.seen || 0, (m.time || 0) * 1000);
+    if(o.ts > (cur.ts || 0)){ cur.ts = o.ts; applySection(o.sec, o.d); clearTimeout(rTimer); rTimer = setTimeout(afterRemote, 120); }
+  };
+  es.onerror = () => { if(es.readyState !== 1) setSync('重新連線中…'); };
+  /* the relay keeps messages about 12 hours: re-send any section whose newest copy is getting old */
+  setInterval(() => { Object.keys(meta).forEach(sec => { const x = meta[sec]; if(x.ts && Date.now() - (x.seen || 0) > 5*3600e3) post(sec); }); }, 5*60e3);
+}
+
+/* ---------- UI state ---------- */
+const TABS = ['players','ballot','reveal','board'];
+let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'players';
+let cur = ls.get('egs-cur-' + room) || 'p1'; if(!PIDS.includes(cur)) cur = 'p1';
+let confirmReset = false;
+const localPlayed = new Set();
+let lastTotals = {};
+
+/* ---------- render ---------- */
+function render(){
+  const ae = document.activeElement, aeId = ae && ae.id, sel = ae && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null;
+  renderStrip();
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  const st = $('#stage');
+  st.innerHTML = tab === 'players' ? vPlayers() : tab === 'ballot' ? vBallot() : tab === 'reveal' ? vReveal() : vBoard();
+  if(tab === 'board') layoutBoard();
+  if(aeId){ const el = document.getElementById(aeId); if(el){ el.focus(); if(sel && el.setSelectionRange) try{el.setSelectionRange(sel[0], sel[1])}catch{} } }
+}
+function renderStrip(){
+  const rk = ranks(), byId = Object.fromEntries(rk.map(x => [x.id, x]));
+  $('#strip').innerHTML = PIDS.map(id => {
+    const t = byId[id].t, bump = lastTotals[id] !== undefined && lastTotals[id] !== t;
+    return `<div class="sc${bump?' bump':''}" style="--pc:${pc(id)}"><span class="rk num ${byId[id].rk===1&&revCount()?'first':''}">#${byId[id].rk}</span><span class="nm">${esc(pname(id))}</span><span class="pt" data-pt="${id}">${t}</span></div>`;
+  }).join('');
+  if(revCount()){
+    const tops = rk.filter(x => x.rk === 1), second = rk.find(x => x.rk > 1);
+    $('#strip').insertAdjacentHTML('beforeend', `<div class="lead">目前領先 <b>${tops.map(x => esc(pname(x.id))).join('、')}</b>${second ? `<span>領先下一名 <span class="gap">${tops[0].t - second.t}</span> 分</span>` : '<span>四人同分</span>'}<span>・已開 ${revCount()}/8 題</span></div>`);
+  }
+  PIDS.forEach(id => lastTotals[id] = byId[id].t);
+  renderTiles();
+}
+function renderTiles(){
+  $('#board6').innerHTML = CITIES.map(c => {
+    const done = S.res.rev[c.key], w = done && optOf(c, S.res.win[c.key]);
+    return `<div class="tile ${done?'done':'pending'}" style="--tc:${w ? (w.p==='kmt'?'#2457c5':w.p==='dpp'?'#168a45':'#5b5f73') : 'transparent'}"><div class="c">${c.name}</div><div class="w">${w ? w.n : '開票中'}</div></div>`;
+  }).join('');
+}
+const CLOSE = new Date('2026-11-28T16:00:00+08:00').getTime();
+function tickClock(){
+  const now = Date.now(), d = CLOSE - now, el = $('#clk');
+  const f = ms => { const s = Math.floor(Math.abs(ms)/1000); return [Math.floor(s/3600), Math.floor(s/60)%60, s%60].map(n => String(n).padStart(2,'0')).join(':'); };
+  if(d > 0){ el.textContent = f(d); el.classList.remove('on'); $('#clk-lab').textContent = '投票截止倒數'; $('#clk-note').textContent = '16:00 投票截止，隨即開票'; }
+  else { el.textContent = f(d); el.classList.add('on'); $('#clk-lab').textContent = '開票已進行'; $('#clk-note').textContent = revCount() === 8 ? '全部開獎完畢' : `還有 ${8 - revCount()} 題等開獎`; }
+}
+function leadersNow(){ const r = ranks(); return {ids:r.filter(x => x.rk === 1).map(x => x.id), top:r[0].t}; }
+function leadersExcluding(key){ const was = S.res.rev[key]; S.res.rev[key] = false; const l = leadersNow(); S.res.rev[key] = was; return l; }
+async function leadCheck(before, alive){
+  const now = leadersNow();
+  if(!alive() || before.top <= 0 || now.ids.join() === before.ids.join()) return;
+  const card = ov.querySelector('.ovc'); if(!card) return;
+  card.insertAdjacentHTML('beforeend', `<div class="lc">領先易主！<small>${now.ids.map(id => esc(pname(id))).join('、')} 衝上第一（${now.top} 分）</small></div>`);
+  const row = card.querySelector('.ov-row'); if(row) card.appendChild(row);
+  shake(card); sBoom(); [392,523,659,784].forEach((f,i) => tone(f,.25,'sawtooth',.05,i*.09));
+  await sleep(RM?0:900);
+}
+function shake(el){ if(RM || !el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+function vPlayers(){
+  return `
+  ${shareCard()}
+  ${db ? '' : remoteGuide()}
+  <div class="card">
+    <div class="eyebrow">STEP 1</div><h2>四位選手報名</h2>
+    <p class="muted small" style="margin:0 0 12px">輸入名字。選票、開獎、排行榜都會用這個名字。</p>
+    <div class="pgrid">${PIDS.map((id,i) => `
+      <div class="pfield" style="--pc:${pc(id)}"><label for="nm-${id}">選手 ${i+1}</label>
+      <input id="nm-${id}" data-name="${id}" maxlength="10" value="${esc(S.players[id].name)}" autocomplete="off"></div>`).join('')}
+    </div>
+  </div>
+  <div class="card">
+    <div class="eyebrow">遊戲規則</div><h2>三關，總分最高的人贏</h2>
+    <div class="rules" style="margin-top:12px">
+      <div class="rule"><h4>第一關｜六都市長</h4><ul>
+        <li>每都猜誰當選，押中 <span class="pts">+10</span></li>
+        <li>每人有 <b>兩張 ×2 加倍卡</b>，用在最有把握的都</li>
+        <li>加倍押中 <span class="pts">+20</span>，押錯 <span class="pts">−10</span></li></ul></div>
+      <div class="rule"><h4>第二關｜桃園市議會（加分題）</h4><ul>
+        <li>猜國民黨、民進黨各拿幾席（應選 ${SEATS} 席）</li>
+        <li>完全猜中 <span class="pts">+30</span>／每一黨</li>
+        <li>沒猜中但最接近的人 <span class="pts">+15</span>（同樣接近都給）</li></ul></div>
+      <div class="rule"><h4>終極題｜佀廣洋會不會上？</h4><ul>
+        <li>桃園區（第 1 選區）14 號・無黨籍</li>
+        <li>開獎前看比分決定押多少分，最少可押 <span class="pts">20</span>，最多押到目前總分</li>
+        <li>猜對拿走押注，猜錯扣掉押注</li></ul></div>
+    </div>
+  </div>
+  <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <div style="flex:1;min-width:200px"><h3>重新開一局</h3><p class="muted small" style="margin:4px 0 0">清空所有選票、押注和開獎結果，名字保留。</p></div>
+    ${confirmReset ? `<span class="warn" style="color:var(--bad)">確定要全部清空？</span><button class="btn" data-act="reset-yes">確定清空</button><button class="btn ghost" data-act="reset-no">取消</button>` : `<button class="btn ghost" data-act="reset">重新開局</button>`}
+  </div>
+  <div style="display:flex;justify-content:flex-end"><button class="btn gold" data-tab="ballot">下一步：填選票 →</button></div>`;
+}
+
+function vBallot(){
+  const p = S.players[cur], i = PIDS.indexOf(cur), anyRev = revCount() > 0;
+  const who = (db ? '' : remoteGuide()) + `<div class="who">${PIDS.map(id => `<button data-who="${id}" aria-pressed="${id===cur}" style="--pc:${pc(id)}"><span>${esc(pname(id))}</span><small>${S.players[id].locked ? '已封存' : '填寫中'}</small></button>`).join('')}</div>`
+    + `<details class="card imp" id="imp" ${db ? 'hidden' : ''} ${impOpen?'open':''}><summary>收到 LINE 傳來的選票代碼？點這裡匯入</summary>
+      <p class="muted small" style="margin:8px 0 0">先在上面點要放進哪個位置，再貼上整段訊息。名字會一起帶進來，選票直接封存。</p>
+      <textarea id="imp-txt" placeholder="貼上：【開票夜大樂透】… EV1.xxxx">${esc(impText)}</textarea>
+      <button class="btn gold" data-act="import">匯入成「${esc(pname(cur))}」的選票</button></details>`;
+  if(p.locked){
+    const msg = ballotMessage(p);
+    return who + `<div class="ballot" style="--pcd:${PCOL_DARK[i]}"><div class="sealed">
+      <div class="seal">封</div><h3>${esc(pname(cur))} 的選票已投入票匭</h3>
+      <p style="margin:0;color:#6d6450;font-size:13px">開獎前內容保密。換下一位選手填寫吧。</p>
+      ${db ? '' : `<p style="margin:6px 0 0;font-weight:900">遠端參加：按下面按鈕複製代碼，用 LINE 傳給主持人</p>`}
+      ${db ? '' : `<button class="btn gold" data-act="copy-code">複製選票代碼</button>
+      <textarea class="codebox" id="code-out" readonly aria-label="選票代碼">${esc(msg)}</textarea>`}
+      ${anyRev ? `<p class="warn">已經開始開獎，不能再拆封修改</p>` : `<button class="btn ghost" data-act="unlock">拆封修改</button>`}
+    </div></div>`;
+  }
+  const missing = CITIES.filter(c => !p.picks[c.key]).length + (p.sgy ? 0 : 1);
+  const rows = CITIES.map(c => `
+    <div class="bsec"><div class="bsec-hd"><span class="city">${c.name}長<small>${c.opts.some(o=>o.inc)?'現任：'+c.opts.find(o=>o.inc).n:'開放席位'}</small></span>
+      <button class="dbl" data-dbl="${c.key}" aria-pressed="${dbls(p).includes(c.key)}">×2 加倍卡</button></div>
+      <div class="opts">${c.opts.map(o => `
+        <button class="opt" data-pick="${c.key}:${o.k}" aria-pressed="${p.picks[c.key]===o.k}" style="--pcol:${PARTY[o.p][1]}">
+          ${o.no ? `<span class="no">${o.no}</span>` : `<span class="no">？</span>`}
+          <span class="n">${o.n}</span><span class="pa">${partyName(o)}</span>
+          ${o.sub ? `<span class="sub">${o.sub}</span>` : ''}
+          ${p.picks[c.key]===o.k ? stampSVG(justStamped===c.key+':'+o.k?'pop':'') : ''}
+        </button>`).join('')}</div></div>`).join('');
+  const other = SEATS - p.kmt - p.dpp;
+  return who + `
+  <div class="ballot" style="--pcd:${PCOL_DARK[i]}">
+    <div class="ballot-hd"><h3>2026 開票夜選票</h3><span class="owner">投票人：${esc(pname(cur))}</span></div>
+    ${rows}
+    <div class="bsec"><div class="bsec-hd"><span class="city">加分題｜桃園市議會席次<small>應選 ${SEATS} 席・上屆 國民黨 29、民進黨 24（共 63 席）</small></span></div>
+      <div class="council">
+        <div class="box"><span class="lab" style="color:#1a4fc4">國民黨<small>猜幾席</small></span><div class="step"><button data-step="kmt:-1" aria-label="國民黨減一席">−</button><output>${p.kmt}</output><button data-step="kmt:1" aria-label="國民黨加一席">+</button></div></div>
+        <div class="box"><span class="lab" style="color:#137a3c">民進黨<small>猜幾席</small></span><div class="step"><button data-step="dpp:-1" aria-label="民進黨減一席">−</button><output>${p.dpp}</output><button data-step="dpp:1" aria-label="民進黨加一席">+</button></div></div>
+      </div>
+      <p style="margin:8px 0 0;font-size:12px;color:#6d6450">其他政黨與無黨籍 = ${other} 席</p>
+    </div>
+    <div class="bsec"><div class="bsec-hd"><span class="city">終極題｜佀廣洋會不會上？<small>第 1 選區（桃園區）14 號・無黨籍・應選 12 席</small></span></div>
+      <div class="yn">
+        <button class="opt" data-sgy="yes" aria-pressed="${p.sgy==='yes'}"><span class="n">會上</span><span class="sub">當選</span>${p.sgy==='yes'?stampSVG(justStamped==='sgy:yes'?'pop':''):''}</button>
+        <button class="opt" data-sgy="no" aria-pressed="${p.sgy==='no'}"><span class="n">不會上</span><span class="sub">落選</span>${p.sgy==='no'?stampSVG(justStamped==='sgy:no'?'pop':''):''}</button>
+      </div>
+      <p style="margin:8px 0 0;font-size:12px;color:#6d6450">押多少分，等開獎前看完比分再決定。</p>
+    </div>
+    <div class="lockbar">
+      <button class="btn" data-act="lock" ${missing?'disabled':''}>投入票匭・封存</button>
+      <span style="font-size:13px;color:#6d6450">${missing ? `還有 ${missing} 題沒選・` : ''}${dbls(p).length ? '加倍卡用在 ' + dbls(p).map(k => cityOf(k).name).join('、') + `（剩 ${DBL_MAX - dbls(p).length} 張）` : `加倍卡還有 ${DBL_MAX} 張（可以不用）`}</span>
+    </div>
+  </div>`;
+}
+let justStamped = null;
+function shareCard(){
+  return `<div class="card guide"><div class="eyebrow">比賽房間</div><h3>把這個連結用 LINE 傳給大家</h3>
+    <p class="muted small" style="margin:4px 0 10px">打開同一個連結的人都會即時同步，不用登入。每個人在「填選票」點自己的名字填自己的。</p>
+    <textarea class="imp-link" id="share-url" readonly aria-label="比賽連結">${esc(shareURL())}</textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn gold" data-act="copy-link">複製連結</button></div></div>`;
+}
+function remoteGuide(){
+  return `<div class="card guide"><div class="eyebrow">遠端參加（不用登入）</div><h3>三步驟把選票傳給主持人</h3><ol>
+    <li>到「選手報名」把<b>選手 1</b> 改成你的名字</li>
+    <li>回到這頁，在選手 1 的選票上選好六都、加倍卡、議會席次和佀廣洋，按<b>投入票匭・封存</b></li>
+    <li>按<b>複製選票代碼</b>，貼到 LINE 傳給主持人</li></ol>
+    <p class="muted small" style="margin:8px 0 0">開獎和比分在主持人那邊進行，終極題要押幾分直接跟主持人說。</p></div>`;
+}
+
+function vReveal(){
+  const locked = PIDS.filter(id => S.players[id].locked).length;
+  const pre = CITIES.every(c => S.res.rev[c.key]) && S.res.rev.council;
+  const boxes = CITIES.map(c => {
+    const done = S.res.rev[c.key], w = done && optOf(c, S.res.win[c.key]);
+    return `<div class="rbox ${done?'done':''}"><div class="t"><h3>${c.name}長</h3><small>${c.opts.length} 選 1</small></div>
+      ${done ? `<div class="res">${stampSVG()}<div><div class="w">${w.n}</div><small class="muted">${partyName(w)}</small></div></div>
+        <div class="mini">${PIDS.map(id => { const pt = cityPts(id,c); return `<span style="--pc:${pc(id)}" class="${pt>0?'ok':pt<0?'no':''}">${esc(pname(id))} ${sgn(pt)}</span>`}).join('')}</div>
+        <div class="btns"><button class="btn ghost" data-replay="${c.key}">重播</button><button class="undo" data-undo="${c.key}">撤回</button></div>`
+      : `<p class="muted small" style="margin:0">${c.opts.map(o=>o.n).join('・')}</p><div class="btns"><button class="btn" data-open="${c.key}">開獎</button></div>`}
+    </div>`;
+  }).join('');
+  const cDone = S.res.rev.council;
+  const council = `<div class="rbox ${cDone?'done':''}"><div class="t"><h3>桃園市議會</h3><small>加分題</small></div>
+    ${cDone ? `<div class="res"><div><div class="w"><span style="color:var(--kmt)">藍 ${S.res.kmt}</span>・<span style="color:var(--dpp)">綠 ${S.res.dpp}</span></div><small class="muted">應選 ${SEATS} 席</small></div></div>
+      <div class="mini">${PIDS.map(id => { const pt = councilPts(id); return `<span style="--pc:${pc(id)}" class="${pt>0?'ok':''}">${esc(pname(id))} ${sgn(pt)}</span>`}).join('')}</div>
+      <div class="btns"><button class="btn ghost" data-replay="council">重播</button><button class="undo" data-undo="council">撤回</button></div>`
+    : `<p class="muted small" style="margin:0">國民黨、民進黨各拿幾席？</p><div class="btns"><button class="btn" data-open="council">開獎</button></div>`}
+  </div>`;
+  const fDone = S.res.rev.final;
+  const wagers = PIDS.map(id => { const p = S.players[id], mx = maxWager(id);
+    return `<div class="wg" style="--pc:${pc(id)}"><span class="nm">${esc(pname(id))} <small class="muted">猜${p.sgy==='yes'?'會上':p.sgy==='no'?'不會上':'—'}</small></span>
+      <div class="ctl">${p.wLocked||fDone ? `<output>${Math.min(p.wager,mx)}</output><button data-wunlock="${id}" ${fDone?'hidden':''}>改</button>` :
+      `<button data-wager="${id}:-10">−10</button><output>${p.wager}</output><button data-wager="${id}:10">+10</button><button data-wager="${id}:all">ALL IN</button><button data-wlock="${id}">鎖定</button>`}</div>
+      <span class="meta">目前 ${preFinal(id)} 分・最多押 ${mx}</span></div>`; }).join('');
+  const final = `<div class="rbox ${fDone?'done':''}" style="grid-column:1/-1"><div class="t"><h3>終極題｜佀廣洋會不會上？</h3><small>押注決勝</small></div>
+    ${fDone ? `<div class="res">${S.res.sgy==='yes'?stampSVG():''}<div class="w" style="color:${S.res.sgy==='yes'?'var(--red)':'var(--muted)'}">${S.res.sgy==='yes'?'當選':'落選'}</div></div>
+      <div class="mini">${PIDS.map(id => { const pt = finalPts(id); return `<span style="--pc:${pc(id)}" class="${pt>0?'ok':pt<0?'no':''}">${esc(pname(id))} ${sgn(pt)}</span>`}).join('')}</div>
+      <div class="btns"><button class="btn gold" data-tab="board">看總排名</button><button class="undo" data-undo="final">撤回</button></div>`
+    : `<p class="muted small" style="margin:0">${pre ? '前面都開完了！每個人決定押多少，全部鎖定後開獎。' : '建議前面 7 題都開完再押注，比分最清楚。'}</p>
+      <div class="wagers">${wagers}</div>
+      <div class="btns"><button class="btn gold" data-open="final" ${PIDS.every(id=>S.players[id].wLocked)?'':'disabled'}>終極開獎</button></div>
+      ${PIDS.every(id=>S.players[id].wLocked)?'':'<small class="muted">四個人都鎖定押注才能開獎</small>'}`}
+  </div>`;
+  return `<div class="card" style="padding:14px 18px"><div class="status-row">
+      <span class="chip">選票封存 <b>${locked}/4</b></span><span class="chip">已開獎 <b>${revCount()}/8</b></span>
+      ${locked<4?'<span class="chip" style="color:var(--gold)">還有人沒封存選票</span>':''}</div></div>
+    <div class="rgrid">${boxes}${council}${final}</div>`;
+}
+
+function vBoard(){
+  const rk = ranks(), fDone = S.res.rev.final;
+  const champ = fDone ? (() => { const tops = rk.filter(x => x.rk === 1);
+    return `<div class="champ"><div class="crown">開票夜冠軍</div><div class="who2">${tops.map(x=>esc(pname(x.id))).join('、')}</div><div class="s">${tops[0].t} 分</div></div>`; })() : '';
+  const rows = rk.map(x => {
+    const id = x.id, cities = CITIES.reduce((a,c) => a + (cityPts(id,c)||0), 0), hits = CITIES.filter(c => (cityPts(id,c)||0) > 0).length;
+    return `<div class="lrow r${x.rk}" data-row="${id}" style="--pc:${pc(id)}"><div class="rank">${x.rk}</div>
+      <div style="min-width:0"><div class="nm">${esc(pname(id))}</div><div class="bd">
+        <span>六都 <b>${cities}</b>（中 ${hits}）</span><span>議會 <b>${councilPts(id) ?? '—'}</b></span><span>終極 <b>${fDone ? sgn(finalPts(id)) : '—'}</b></span></div></div>
+      <div class="tot">${x.t}</div></div>`;
+  }).join('');
+  return `${champ}<div class="card"><div class="eyebrow">${fDone ? '最終成績' : `即時排名・已開 ${revCount()}/8 題`}</div><h2 style="margin-bottom:14px">總排名</h2>
+    <div class="board" id="board">${rows}</div></div>`;
+}
+let boardOrder = null;
+function layoutBoard(){
+  const b = $('#board'); if(!b) return;
+  const rows = [...b.querySelectorAll('.lrow')]; const h = 86, gap = 10;
+  b.style.height = (rows.length * (h + gap) - gap) + 'px';
+  const order = rows.map(r => r.dataset.row);
+  rows.forEach((r,i) => {
+    r.style.minHeight = h + 'px';
+    const prev = boardOrder ? boardOrder.indexOf(r.dataset.row) : i;
+    r.style.transition = 'none'; r.style.transform = `translateY(${prev*(h+gap)}px)`;
+  });
+  requestAnimationFrame(() => requestAnimationFrame(() => rows.forEach((r,i) => { r.style.transition = ''; r.style.transform = `translateY(${i*(h+gap)}px)`; })));
+  boardOrder = order;
+}
+
+/* ---------- overlay: choose result ---------- */
+const ov = $('#ov');
+function closeOv(){ ov.hidden = true; ov.innerHTML = ''; revealToken++; render(); }
+function openPicker(key){
+  ac();
+  let body;
+  if(key === 'council'){
+    body = `<div class="eyebrow">加分題・主持人輸入</div><h2>桃園市議會開票結果</h2>
+      <div class="in2"><label for="in-kmt" style="color:var(--kmt)">國民黨席次<input id="in-kmt" type="number" min="0" max="${SEATS}" inputmode="numeric"></label>
+      <label for="in-dpp" style="color:var(--dpp)">民進黨席次<input id="in-dpp" type="number" min="0" max="${SEATS}" inputmode="numeric"></label></div>
+      <div class="ov-row"><button class="btn ghost" data-act="close">取消</button><button class="btn" data-act="go-council">開獎</button></div>`;
+  } else if(key === 'final'){
+    body = `<div class="eyebrow">終極題・主持人點選</div><h2>佀廣洋 選舉結果</h2><p class="muted small" style="margin:0">點下去立刻倒數開獎</p>
+      <div class="ov-pick"><button data-final="yes" style="--pcol:var(--red)"><span class="dot"></span>當選</button><button data-final="no" style="--pcol:var(--oth)"><span class="dot"></span>落選</button></div>
+      <div class="ov-row"><button class="btn ghost" data-act="close">取消</button></div>`;
+  } else {
+    const c = cityOf(key);
+    body = `<div class="eyebrow">${c.name}・主持人點選</div><h2>誰當選${c.name}長？</h2><p class="muted small" style="margin:0">點下去立刻開獎</p>
+      <div class="ov-pick">${c.opts.map(o => `<button data-win="${key}:${o.k}" style="--pcol:${PARTY[o.p][1]}"><span class="dot"></span>${o.n}<small>${partyName(o)}</small></button>`).join('')}</div>
+      <div class="ov-row"><button class="btn ghost" data-act="close">取消</button></div>`;
+  }
+  ov.innerHTML = `<div class="ovc" role="dialog" aria-modal="true">${body}</div>`; ov.hidden = false;
+}
+
+/* ---------- overlay: reveal shows ---------- */
+let revealToken = 0;
+async function playReveal(key){
+  const tok = ++revealToken, alive = () => tok === revealToken;
+  localPlayed.add(key);
+  if(key === 'council') return revealCouncil(alive);
+  if(key === 'final') return revealFinal(alive);
+  const c = cityOf(key); if(!c) return;
+  const w = S.res.win[key], wo = optOf(c, w), before = leadersExcluding(key);
+  const backers = PIDS.filter(id => S.players[id].picks[key] === w).length;
+  ov.innerHTML = `<div class="ovc" role="dialog" aria-modal="true"><div class="eyebrow">${c.name}長・開票結果</div><h2 id="rv-h">開票中…</h2>
+    <div class="slot" id="slot"><span class="v" id="sv">？</span></div><div class="prs" id="prs"></div>
+    <div class="ov-row"><button class="btn gold" data-act="close" id="rv-x" hidden>繼續</button></div></div>`;
+  ov.hidden = false;
+  const sv = $('#sv'), slot = $('#slot');
+  if(!RM){
+    let delay = 55, i = Math.floor(Math.random()*c.opts.length), s = 0;
+    while(alive() && (s < 20 || c.opts[i % c.opts.length].k !== w)){
+      sv.textContent = c.opts[i % c.opts.length].n; sTick(); await sleep(delay); delay = Math.min(delay*1.13, 420); i++; s++;
+    }
+    if(!alive()) return;
+    await sleep(350);
+  }
+  sv.textContent = wo.n; slot.classList.add('win');
+  slot.insertAdjacentHTML('beforeend', stampSVG('pop'));
+  $('#rv-h').textContent = wo.n + '（' + partyName(wo) + '）當選！'; sBoom(); sLand(); flash(); shake(ov.querySelector('.ovc'));
+  await sleep(500);
+  $('#prs').insertAdjacentHTML('beforebegin', `<p class="muted small" style="margin:0">四人之中 <b style="color:var(--gold)">${backers}</b> 人押中${backers===0?'，全軍覆沒！':backers===4?'，全員命中':''}</p>`);
+  await sleep(400);
+  for(const id of PIDS){
+    if(!alive()) return;
+    const p = S.players[id], pk = p.picks[key], po = pk && optOf(c, pk), pt = cityPts(id,c), d = dbls(p).includes(key);
+    $('#prs').insertAdjacentHTML('beforeend', `<div class="pr" style="--pc:${pc(id)}"><span class="nm">${esc(pname(id))}<small>押 ${po?po.n:'—'}${d?'・×2':''}</small></span><span class="mk ${pk===w?'pos':'neg'}">${pk===w?'✓':'✗'}</span><span class="d ${cls(pt)}">${sgn(pt)}</span></div>`);
+    pt > 0 ? sGood() : pt < 0 ? sBad() : tone(300,.08,'sine',.04);
+    renderStrip(); await sleep(RM?0:380);
+  }
+  await leadCheck(before, alive);
+  const x = $('#rv-x'); if(x){ x.hidden = false; x.focus(); }
+}
+async function countUp(el, to, ms){
+  if(RM){ el.textContent = to; return; }
+  const t0 = performance.now(); let last = -1;
+  while(true){ const k = Math.min(1,(performance.now()-t0)/ms), v = Math.round(to * (1 - Math.pow(1-k,3)));
+    if(v !== last){ el.textContent = v; sTick(); last = v; } if(k >= 1) break; await sleep(30); }
+}
+async function revealCouncil(alive){
+  const r = S.res, before = leadersExcluding('council');
+  ov.innerHTML = `<div class="ovc" role="dialog" aria-modal="true"><div class="eyebrow">加分題・桃園市議會</div><h2 id="rv-h">席次開出中…</h2>
+    <div class="two"><div><div class="slot" id="s1"><span class="v num" id="v1" style="color:var(--kmt)">0</span></div><div class="cap" style="color:var(--kmt)">國民黨</div></div>
+    <div><div class="slot" id="s2"><span class="v num" id="v2" style="color:var(--dpp)">0</span></div><div class="cap" style="color:var(--dpp)">民進黨</div></div></div>
+    <div class="prs" id="prs"></div><div class="ov-row"><button class="btn gold" data-act="close" id="rv-x" hidden>繼續</button></div></div>`;
+  ov.hidden = false;
+  await countUp($('#v1'), r.kmt, 1600); if(!alive()) return; $('#s1').classList.add('win'); sBoom();
+  await sleep(400);
+  await countUp($('#v2'), r.dpp, 1600); if(!alive()) return; $('#s2').classList.add('win'); sBoom(); sLand();
+  $('#rv-h').textContent = `其他政黨與無黨籍 ${SEATS - r.kmt - r.dpp} 席`;
+  await sleep(600);
+  for(const id of PIDS){
+    if(!alive()) return;
+    const p = S.players[id], cp = councilParts(id), pt = cp.kmt.pts + cp.dpp.pts;
+    $('#prs').insertAdjacentHTML('beforeend', `<div class="pr" style="--pc:${pc(id)}"><span class="nm">${esc(pname(id))}<small>藍 ${p.kmt}（差 ${cp.kmt.diff}）・綠 ${p.dpp}（差 ${cp.dpp.diff}）</small></span><span class="mk">${pt>=30?'神準':pt>0?'最接近':''}</span><span class="d ${cls(pt)}">${sgn(pt)}</span></div>`);
+    pt > 0 ? sGood() : tone(300,.08,'sine',.04); renderStrip(); await sleep(RM?0:380);
+  }
+  await leadCheck(before, alive);
+  const x = $('#rv-x'); if(x){ x.hidden = false; x.focus(); }
+}
+async function revealFinal(alive){
+  const r = S.res, yes = r.sgy === 'yes', before = leadersExcluding('final');
+  ov.innerHTML = `<div class="ovc" role="dialog" aria-modal="true"><div class="eyebrow">終極題・桃園區 14 號</div><h2>佀廣洋 會不會上？</h2>
+    <div id="cd" style="min-height:170px;display:grid;place-items:center"></div><div class="prs" id="prs"></div>
+    <div class="ov-row"><button class="btn gold" data-act="champ" id="rv-x" hidden>揭曉冠軍</button></div></div>`;
+  ov.hidden = false;
+  const cd = $('#cd');
+  if(!RM) for(const n of [3,2,1]){ if(!alive()) return; cd.innerHTML = `<div class="count">${n}</div>`; sBeat(); await sleep(1000); }
+  if(!alive()) return;
+  cd.innerHTML = `<div class="slot ${yes?'win':''}" style="width:100%"><span class="v" style="color:${yes?'var(--red)':'var(--muted)'}">${yes?'當選':'落選'}</span>${yes?stampSVG('pop'):''}</div>`;
+  sBoom(); yes ? sLand() : tone(140,.6,'sawtooth',.06); flash(); shake(ov.querySelector('.ovc'));
+  await sleep(800);
+  for(const id of PIDS){
+    if(!alive()) return;
+    const p = S.players[id], pt = finalPts(id), ok = p.sgy === r.sgy;
+    $('#prs').insertAdjacentHTML('beforeend', `<div class="pr" style="--pc:${pc(id)}"><span class="nm">${esc(pname(id))}<small>猜${p.sgy==='yes'?'會上':'不會上'}・押 ${Math.min(p.wager,maxWager(id))}</small></span><span class="mk ${ok?'pos':'neg'}">${ok?'✓':'✗'}</span><span class="d ${cls(pt)}">${sgn(pt)}</span></div>`);
+    pt > 0 ? sGood() : pt < 0 ? sBad() : 0; renderStrip(); await sleep(RM?0:600);
+  }
+  await leadCheck(before, alive);
+  const x = $('#rv-x'); if(x){ x.hidden = false; x.focus(); }
+}
+function flash(){ if(RM) return; const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 600); }
+
+/* ---------- confetti ---------- */
+function confetti(){
+  if(RM) return;
+  const cv = $('#fx'), ctx = cv.getContext('2d'); cv.hidden = false;
+  const W = cv.width = innerWidth * devicePixelRatio, H = cv.height = innerHeight * devicePixelRatio;
+  const cols = ['#ffc83d','#e8343b','#ffffff', ...PCOL];
+  const ps = Array.from({length:180}, () => ({x:Math.random()*W, y:-Math.random()*H*.5, vx:(Math.random()-.5)*4, vy:2+Math.random()*5, r:Math.random()*6, s:(4+Math.random()*6)*devicePixelRatio, c:cols[Math.floor(Math.random()*cols.length)], w:Math.random()*.2}));
+  const t0 = performance.now();
+  (function f(t){
+    ctx.clearRect(0,0,W,H);
+    ps.forEach(p => { p.x += p.vx; p.y += p.vy * devicePixelRatio; p.r += p.w; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); ctx.restore(); });
+    if(t - t0 < 4200) requestAnimationFrame(f); else { ctx.clearRect(0,0,W,H); cv.hidden = true; }
+  })(t0);
+  [523,659,784,1046,1318].forEach((f,i) => tone(f,.35,'triangle',.07,i*.12));
+}
+
+/* ---------- events ---------- */
+function setTab(t){ tab = t; try{ history.replaceState(null,'','#'+t) }catch{ location.hash = t } render(); scrollTo({top:0, behavior: RM?'auto':'smooth'}); }
+window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if(TABS.includes(t) && t !== tab){ tab = t; render(); } });
+let nameTimer = null;
+document.addEventListener('toggle', e => { if(e.target.id === 'imp') impOpen = e.target.open; }, true);
+document.addEventListener('input', e => {
+  if(e.target.id === 'imp-txt'){ impText = e.target.value; return; }
+  const id = e.target.dataset && e.target.dataset.name; if(!id) return;
+  S.players[id].name = e.target.value.slice(0,10); renderStrip();
+  clearTimeout(nameTimer); nameTimer = setTimeout(() => save(id), 500);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  const d = b.dataset; ac();
+  if(d.tab){ setTab(d.tab); return; }
+  if(d.who){ cur = d.who; ls.set('egs-cur-' + room, cur); render(); return; }
+  const p = S.players[cur];
+  if(d.pick){ const [ck, ok] = d.pick.split(':'); p.picks[ck] = ok; justStamped = d.pick; tone(150,.08,'square',.08); save(cur); render(); justStamped = null; return; }
+  if(d.dbl){ const cur2 = dbls(p);
+    if(cur2.includes(d.dbl)){ p.dbls = cur2.filter(k => k !== d.dbl); tone(330,.1,'triangle',.06); }
+    else if(cur2.length >= DBL_MAX){ toast(`加倍卡只有 ${DBL_MAX} 張，先取消另一張`); return; }
+    else { p.dbls = cur2.concat(d.dbl); tone(660,.1,'triangle',.06); }
+    save(cur); render(); return; }
+  if(d.step){ const [f, n] = d.step.split(':'); const o = f === 'kmt' ? 'dpp' : 'kmt';
+    p[f] = Math.max(0, Math.min(SEATS - p[o], p[f] + Number(n))); sTick(); save(cur); render(); return; }
+  if(d.sgy){ p.sgy = d.sgy; justStamped = 'sgy:' + d.sgy; tone(150,.08,'square',.08); save(cur); render(); justStamped = null; return; }
+  if(d.wager){ const [id, v] = d.wager.split(':'), pl = S.players[id], mx = maxWager(id);
+    pl.wager = v === 'all' ? mx : Math.max(0, Math.min(mx, (pl.wager||0) + Number(v))); if(v==='all') sBoom(); else sTick(); save(id); render(); return; }
+  if(d.wlock){ S.players[d.wlock].wLocked = true; save(d.wlock); render(); return; }
+  if(d.wunlock){ S.players[d.wunlock].wLocked = false; save(d.wunlock); render(); return; }
+  if(d.open){ openPicker(d.open); return; }
+  if(d.replay){ playReveal(d.replay); return; }
+  if(d.undo){ S.res.rev[d.undo] = false; localPlayed.delete(d.undo); save('r-' + d.undo); render(); toast('已撤回，可以重新開獎'); return; }
+  if(d.win){ const [ck, ok] = d.win.split(':'); S.res.win[ck] = ok; S.res.rev[ck] = true; save('r-' + ck); playReveal(ck); return; }
+  if(d.final){ S.res.sgy = d.final; S.res.rev.final = true; save('r-final'); playReveal('final'); return; }
+  switch(d.act){
+    case 'close': closeOv(); break;
+    case 'champ': closeOv(); setTab('board'); setTimeout(confetti, 500); break;
+    case 'go-council': {
+      const k = parseInt($('#in-kmt').value, 10), g = parseInt($('#in-dpp').value, 10);
+      if(!(k >= 0 && g >= 0 && k + g <= SEATS)){ toast(`請輸入 0–${SEATS} 的席次，兩黨加總不超過 ${SEATS}`); break; }
+      S.res.kmt = k; S.res.dpp = g; S.res.rev.council = true; save('r-council'); playReveal('council'); break; }
+    case 'lock': p.locked = true; sBoom(); save(cur); { const nx = PIDS.find(id => !S.players[id].locked); if(nx){ cur = nx; ls.set('egs-cur-' + room, cur); } } render(); toast('選票已封存'); break;
+    case 'unlock': p.locked = false; save(cur); render(); break;
+    case 'copy-link': {
+      const ta = $('#share-url'), u = shareURL();
+      const fb = () => { if(ta){ ta.focus(); ta.select(); } toast('已選取連結，請長按複製'); };
+      try{ navigator.clipboard.writeText(u).then(() => toast('連結已複製，貼到 LINE 傳給大家'), fb); }catch{ fb(); }
+      break; }
+    case 'copy-code': {
+      const ta = $('#code-out'), msg = ballotMessage(p);
+      const fallback = () => { if(ta){ ta.focus(); ta.select(); } toast('已選取代碼，請長按或按複製'); };
+      try{ navigator.clipboard.writeText(msg).then(() => toast('已複製！貼到 LINE 傳給主持人'), fallback); }catch{ fallback(); }
+      break; }
+    case 'import': {
+      const v = decodeBallot(impText);
+      if(!v){ toast('讀不到代碼，請把整段訊息貼上'); break; }
+      Object.assign(p, {name: v.name || p.name, picks: v.picks, dbls: v.dbls, kmt: v.kmt, dpp: v.dpp, sgy: v.sgy, locked: true});
+      impText = ''; impOpen = false; sBoom(); save(cur); render(); toast(`已匯入 ${pname(cur)} 的選票`);
+      break; }
+    case 'sound': soundOn = !soundOn; ls.set('egs-sound', soundOn); b.setAttribute('aria-pressed', soundOn); b.textContent = '音效 ' + (soundOn?'開':'關'); break;
+    case 'reset': confirmReset = true; render(); break;
+    case 'reset-no': confirmReset = false; render(); break;
+    case 'reset-yes':
+      confirmReset = false;
+      PIDS.forEach((id,i) => { const nm = S.players[id].name; S.players[id] = Object.assign(defPlayer(i), {name:nm}); save(id); });
+      S.res = defRes(); localPlayed.clear(); RKEYS.forEach(k => save('r-' + k)); render(); toast('已重新開局'); break;
+  }
+});
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !ov.hidden) closeOv(); });
+(() => { const b = $('#snd'); b.setAttribute('aria-pressed', soundOn); b.textContent = '音效 ' + (soundOn?'開':'關'); })();
+
+render();
+tickClock(); setInterval(tickClock, 1000);
+connect();
+})();
+</script>
+
+</body>
+</html>
