@@ -129,7 +129,22 @@ section.stage{display:grid;gap:16px}
 .step{display:flex;align-items:center;gap:8px}
 .step button{width:40px;height:40px;border-radius:8px;border:1.5px solid #1d1a14;background:#fffdf6;font-size:20px;font-weight:900;color:#1d1a14}
 .step output{font-family:var(--num);font-size:30px;font-weight:700;width:56px;text-align:center}
-.council{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.d1grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
+.d1grid .opt{min-height:56px}
+.d1grid .opt .n{font-size:15px;word-break:break-all}
+.d1count{margin-left:auto;font-family:var(--num);font-size:18px;font-weight:700}
+.d1count.full{color:var(--red)}
+.ov-d1{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;max-height:46vh;overflow-y:auto}
+.ov-d1 button{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:8px;text-align:left;font-weight:700;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-d1 button b{font-family:var(--num);color:var(--muted);margin-right:4px}
+.ov-d1 button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.ov-d1 button[aria-pressed="true"] b{color:#fff}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:5px}
+.chip2{padding:6px 8px;border-radius:6px;background:var(--panel2);font-size:13px;font-weight:700;opacity:.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chip2 b{font-family:var(--num);font-size:11px;margin-right:4px;color:var(--muted)}
+.chip2.hit{opacity:1;background:var(--red);color:#fff;animation:stampin .3s}
+.chip2.hit b{color:#fff}
+.hitn{font-family:var(--num);font-size:22px;font-weight:700;color:var(--gold);min-width:64px;text-align:right}
 .council .box{border:1.5px solid #1d1a14;border-radius:4px;padding:10px;background:#fffdf6;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .council .lab{font-weight:900}
 .council .lab small{display:block;font-weight:500;font-size:11px;color:#6d6450}
@@ -294,7 +309,7 @@ header{position:relative;overflow:hidden}
 
 <div class="strip"><div class="wrap" id="strip"></div></div>
 <div class="ticker"><div class="tick-row"><span class="lab">開票快報</span><div class="vp"><div class="run">
-  <span>六都市長 23 人角逐，今晚揭曉</span><span>台北 6 人、新北 3 人、桃園 2 人、台中 3 人、台南 4 人、高雄 5 人</span><span>桃園市議員應選 65 席，比上屆多 2 席</span><span>第 1 選區（桃園區）應選 12 席，19 人搶位</span><span>佀廣洋 14 號 無黨籍 能否闖關？</span><span>每人兩張加倍卡，押最有把握的都</span>
+  <span>六都市長 23 人角逐，今晚揭曉</span><span>台北 6 人、新北 3 人、桃園 2 人、台中 3 人、台南 4 人、高雄 5 人</span><span>桃園市議員應選 65 席，比上屆多 2 席</span><span>第二關：桃園區 19 人搶 12 席，你押哪 12 位？</span><span>第 1 選區（桃園區）應選 12 席，19 人搶位</span><span>佀廣洋 14 號 無黨籍 能否闖關？</span><span>每人兩張加倍卡，押最有把握的都</span>
 </div></div></div></div>
 
 <main class="wrap">
@@ -315,7 +330,7 @@ header{position:relative;overflow:hidden}
 (() => {
 'use strict';
 /* ---------- data ---------- */
-const PARTY = {kmt:['國民黨','var(--kmt)'], dpp:['民進黨','var(--dpp)'], ind:['無黨籍','var(--oth)'], oth:['小黨／無黨','var(--oth)']};
+const PARTY = {kmt:['國民黨','var(--kmt)'], dpp:['民進黨','var(--dpp)'], tpp:['民眾黨','#1fa7b5'], ind:['無黨籍','var(--oth)'], oth:['小黨／無黨','var(--oth)']};
 const CITIES = [
   {key:'tpe', name:'台北市', opts:[
     {k:'shen', n:'沈伯洋', p:'dpp', no:3},
@@ -342,6 +357,18 @@ const CITIES = [
     {k:'other', n:'其他候選人', p:'oth', sub:'張靜・王肇民・洪方隆'}]},
 ];
 const SEATS = 65;
+/* 桃園市議員第 1 選舉區（桃園區）：應選 12 席，19 人。號次依 10/27 抽籤 */
+const D1_SEATS = 12, D1_HIT = 3, D1_ALL = 20;
+const D1 = [
+  {no:1, n:'徐千晴', p:'tpp'}, {no:2, n:'余信憲', p:'dpp'}, {no:3, n:'張碩芳', p:'kmt'}, {no:4, n:'凌濤', p:'kmt'},
+  {no:5, n:'陳美梅', p:'kmt'}, {no:6, n:'林政賢', p:'kmt'}, {no:7, n:'黃瓊慧', p:'dpp'}, {no:8, n:'沈佩玲', p:'oth', party:'歐巴桑聯盟'},
+  {no:9, n:'于北辰', p:'ind'}, {no:10, n:'黃家齊', p:'dpp'}, {no:11, n:'詹江村', p:'kmt'},
+  {no:12, n:'王妃天崩開局穿越整頓霸凌者佀廣洋', s:'王妃天崩…佀廣洋', p:'ind'},
+  {no:13, n:'李凱倫', p:'ind'}, {no:14, n:'佀廣洋', p:'ind'}, {no:15, n:'李光達', p:'dpp'}, {no:16, n:'李柏瑟', p:'dpp'},
+  {no:17, n:'黃婉如', p:'kmt'}, {no:18, n:'朱永煇', p:'ind'}, {no:19, n:'許孟祥', p:'oth', party:'勞動黨'}];
+const d1of = no => D1.find(x => x.no === no);
+const d1short = x => x.s || x.n;
+const normD1 = a => Array.isArray(a) ? [...new Set(a.map(Number).filter(n => d1of(n)))].slice(0, D1_SEATS).sort((x,y) => x-y) : [];
 const PIDS = ['p1','p2','p3','p4'];
 const PCOL = ['#ffb020','#ff5fa2','#3ad1e0','#b69cff'];
 const PCOL_DARK = ['#a86a00','#c2256f','#0f8794','#6a4fd0'];
@@ -352,8 +379,9 @@ const optOf = (c,k) => c.opts.find(o => o.k === k);
 
 const DBL_MAX = 2;
 const dbls = p => Array.isArray(p.dbls) ? p.dbls : [];
-const defPlayer = i => ({name:'選手' + (i+1), picks:{}, dbls:[], kmt:30, dpp:28, sgy:null, wager:0, locked:false, wLocked:false});
-const defRes = () => ({win:{}, kmt:null, dpp:null, sgy:null, rev:{}});
+const DEF_NAMES = ['爸','媽','瑄','嘉'];
+const defPlayer = i => ({name:DEF_NAMES[i], picks:{}, dbls:[], d1:[], sgy:null, wager:0, locked:false, wLocked:false});
+const defRes = () => ({win:{}, d1win:[], sgy:null, rev:{}});
 const S = {players:{}, res:defRes()};
 PIDS.forEach((id,i) => S.players[id] = defPlayer(i));
 
@@ -363,7 +391,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pc = id => PCOL[PIDS.indexOf(id)];
-const pname = id => S.players[id].name || ('選手' + (PIDS.indexOf(id)+1));
+const pname = id => S.players[id].name || DEF_NAMES[PIDS.indexOf(id)];
 const ls = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const sgn = n => n > 0 ? '+' + n : String(n);
 const cls = n => n > 0 ? 'pos' : n < 0 ? 'neg' : 'zero';
@@ -373,7 +401,7 @@ function stampSVG(extra=''){
 /* ---------- ballot code (remote players without an account) ---------- */
 const CODE_RE = /EV1\.([A-Za-z0-9+/=]+)/;
 function encodeBallot(p){
-  const o = {n:p.name, p:p.picks, d:dbls(p), k:p.kmt, g:p.dpp, s:p.sgy};
+  const o = {n:p.name, p:p.picks, d:dbls(p), c:normD1(p.d1), s:p.sgy};
   return 'EV1.' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 }
 function ballotMessage(p){ return `【開票夜大樂透】${p.name} 的選票代碼，請主持人貼到「填選票」頁匯入：\n${encodeBallot(p)}`; }
@@ -384,9 +412,7 @@ function decodeBallot(text){
   const picks = {};
   CITIES.forEach(c => { const v = o.p && o.p[c.key]; if(typeof v === 'string' && optOf(c, v)) picks[c.key] = v; });
   const ds = Array.isArray(o.d) ? [...new Set(o.d.filter(k => typeof k === 'string' && cityOf(k)))].slice(0, DBL_MAX) : [];
-  const n = v => Math.max(0, Math.min(SEATS, parseInt(v, 10) || 0));
-  let k = n(o.k), g = n(o.g); if(k + g > SEATS) g = SEATS - k;
-  return {name:String(o.n || '').slice(0,10), picks, dbls:ds, kmt:k, dpp:g, sgy:o.s === 'yes' || o.s === 'no' ? o.s : null};
+  return {name:String(o.n || '').slice(0,10), picks, dbls:ds, d1:normD1(o.c), sgy:o.s === 'yes' || o.s === 'no' ? o.s : null};
 }
 let impOpen = false, impText = '';
 
@@ -400,17 +426,11 @@ function cityPts(id, c){
   if(pick === w) return d ? 20 : 10;
   return d ? -10 : 0;
 }
-function councilParts(id){
-  const r = S.res; if(!r.rev.council) return null;
-  const out = {};
-  ['kmt','dpp'].forEach(f => {
-    const diffs = PIDS.map(x => Math.abs(S.players[x][f] - r[f]));
-    const mine = Math.abs(S.players[id][f] - r[f]), min = Math.min(...diffs);
-    out[f] = {diff:mine, pts: mine === 0 ? 30 : mine === min ? 15 : 0};
-  });
-  return out;
+const d1Hits = id => normD1(S.players[id].d1).filter(n => S.res.d1win.includes(n)).length;
+function councilPts(id){
+  if(!S.res.rev.council) return null;
+  const h = d1Hits(id); return h * D1_HIT + (h === D1_SEATS ? D1_ALL : 0);
 }
-function councilPts(id){const c = councilParts(id); return c ? c.kmt.pts + c.dpp.pts : null}
 function preFinal(id){
   let t = 0; CITIES.forEach(c => t += cityPts(id,c) || 0); t += councilPts(id) || 0; return t;
 }
@@ -462,16 +482,16 @@ const timers = {};
 const isSec = s => PIDS.includes(s) || (typeof s === 'string' && s.startsWith('r-') && RKEYS.includes(s.slice(2)));
 function resSection(k){
   const r = S.res, o = {rev: !!r.rev[k]};
-  if(k === 'council'){ o.kmt = r.kmt; o.dpp = r.dpp; } else if(k === 'final'){ o.sgy = r.sgy; } else o.win = r.win[k] ?? null;
+  if(k === 'council'){ o.d1 = r.d1win; } else if(k === 'final'){ o.sgy = r.sgy; } else o.win = r.win[k] ?? null;
   return o;
 }
 function normPlayer(id, v){
-  return Object.assign(defPlayer(PIDS.indexOf(id)), v, {picks:Object.assign({}, v.picks||{}), dbls:Array.isArray(v.dbls) ? v.dbls.slice(0,DBL_MAX) : []});
+  return Object.assign(defPlayer(PIDS.indexOf(id)), v, {picks:Object.assign({}, v.picks||{}), dbls:Array.isArray(v.dbls) ? v.dbls.slice(0,DBL_MAX) : [], d1:normD1(v.d1)});
 }
 function applySection(sec, d){
   if(PIDS.includes(sec)){ S.players[sec] = normPlayer(sec, d); return; }
   const k = sec.slice(2); S.res.rev[k] = !!d.rev;
-  if(k === 'council'){ S.res.kmt = d.kmt ?? null; S.res.dpp = d.dpp ?? null; }
+  if(k === 'council'){ S.res.d1win = normD1(d.d1); }
   else if(k === 'final'){ S.res.sgy = d.sgy ?? null; }
   else S.res.win[k] = d.win ?? null;
 }
@@ -507,7 +527,7 @@ function connect(){
   const cached = ls.get(LSKEY + room);
   if(cached && cached.S && cached.meta){
     Object.keys(cached.meta).forEach(sec => { if(!isSec(sec)) return; meta[sec] = cached.meta[sec];
-      applySection(sec, PIDS.includes(sec) ? (cached.S.players||{})[sec] || {} : (() => { const k = sec.slice(2), r = cached.S.res || {}; return {rev:(r.rev||{})[k], win:(r.win||{})[k], kmt:r.kmt, dpp:r.dpp, sgy:r.sgy}; })()); });
+      applySection(sec, PIDS.includes(sec) ? (cached.S.players||{})[sec] || {} : (() => { const k = sec.slice(2), r = cached.S.res || {}; return {rev:(r.rev||{})[k], win:(r.win||{})[k], d1:r.d1win, sgy:r.sgy}; })()); });
     prevRev = RKEYS.filter(k => S.res.rev[k]);
   }
   render();
@@ -606,10 +626,10 @@ function vPlayers(){
         <li>每都猜誰當選，押中 <span class="pts">+10</span></li>
         <li>每人有 <b>兩張 ×2 加倍卡</b>，用在最有把握的都</li>
         <li>加倍押中 <span class="pts">+20</span>，押錯 <span class="pts">−10</span></li></ul></div>
-      <div class="rule"><h4>第二關｜桃園市議會（加分題）</h4><ul>
-        <li>猜國民黨、民進黨各拿幾席（應選 ${SEATS} 席）</li>
-        <li>完全猜中 <span class="pts">+30</span>／每一黨</li>
-        <li>沒猜中但最接近的人 <span class="pts">+15</span>（同樣接近都給）</li></ul></div>
+      <div class="rule"><h4>第二關｜桃園區議員誰會上</h4><ul>
+        <li>第 1 選區（桃園區）19 人搶 ${D1_SEATS} 席，勾出你覺得會上的 <b>${D1_SEATS} 位</b></li>
+        <li>每押中一位 <span class="pts">+${D1_HIT}</span></li>
+        <li>${D1_SEATS} 位全中再加 <span class="pts">+${D1_ALL}</span></li></ul></div>
       <div class="rule"><h4>終極題｜佀廣洋會不會上？</h4><ul>
         <li>桃園區（第 1 選區）14 號・無黨籍</li>
         <li>開獎前看比分決定押多少分，最少可押 <span class="pts">20</span>，最多押到目前總分</li>
@@ -641,7 +661,8 @@ function vBallot(){
       ${anyRev ? `<p class="warn">已經開始開獎，不能再拆封修改</p>` : `<button class="btn ghost" data-act="unlock">拆封修改</button>`}
     </div></div>`;
   }
-  const missing = CITIES.filter(c => !p.picks[c.key]).length + (p.sgy ? 0 : 1);
+  const myD1 = normD1(p.d1);
+  const missing = CITIES.filter(c => !p.picks[c.key]).length + (p.sgy ? 0 : 1) + (myD1.length === D1_SEATS ? 0 : 1);
   const rows = CITIES.map(c => `
     <div class="bsec"><div class="bsec-hd"><span class="city">${c.name}長<small>${c.opts.some(o=>o.inc)?'現任：'+c.opts.find(o=>o.inc).n:'開放席位'}</small></span>
       <button class="dbl" data-dbl="${c.key}" aria-pressed="${dbls(p).includes(c.key)}">×2 加倍卡</button></div>
@@ -652,17 +673,17 @@ function vBallot(){
           ${o.sub ? `<span class="sub">${o.sub}</span>` : ''}
           ${p.picks[c.key]===o.k ? stampSVG(justStamped===c.key+':'+o.k?'pop':'') : ''}
         </button>`).join('')}</div></div>`).join('');
-  const other = SEATS - p.kmt - p.dpp;
   return who + `
   <div class="ballot" style="--pcd:${PCOL_DARK[i]}">
     <div class="ballot-hd"><h3>2026 開票夜選票</h3><span class="owner">投票人：${esc(pname(cur))}</span></div>
     ${rows}
-    <div class="bsec"><div class="bsec-hd"><span class="city">加分題｜桃園市議會席次<small>應選 ${SEATS} 席・上屆 國民黨 29、民進黨 24（共 63 席）</small></span></div>
-      <div class="council">
-        <div class="box"><span class="lab" style="color:#1a4fc4">國民黨<small>猜幾席</small></span><div class="step"><button data-step="kmt:-1" aria-label="國民黨減一席">−</button><output>${p.kmt}</output><button data-step="kmt:1" aria-label="國民黨加一席">+</button></div></div>
-        <div class="box"><span class="lab" style="color:#137a3c">民進黨<small>猜幾席</small></span><div class="step"><button data-step="dpp:-1" aria-label="民進黨減一席">−</button><output>${p.dpp}</output><button data-step="dpp:1" aria-label="民進黨加一席">+</button></div></div>
-      </div>
-      <p style="margin:8px 0 0;font-size:12px;color:#6d6450">其他政黨與無黨籍 = ${other} 席</p>
+    <div class="bsec"><div class="bsec-hd"><span class="city">第二關｜桃園區議員誰會上？<small>第 1 選區・19 人搶 ${D1_SEATS} 席・勾 ${D1_SEATS} 位</small></span>
+      <span class="d1count ${myD1.length===D1_SEATS?'full':''}">${myD1.length}/${D1_SEATS}</span></div>
+      <div class="d1grid">${D1.map(x => `
+        <button class="opt" data-d1="${x.no}" aria-pressed="${myD1.includes(x.no)}" style="--pcol:${PARTY[x.p][1]}">
+          <span class="no">${x.no}</span><span class="n">${x.n}</span><span class="pa">${x.party || PARTY[x.p][0]}</span>
+          ${myD1.includes(x.no) ? stampSVG(justStamped==='d1:'+x.no?'pop':'') : ''}
+        </button>`).join('')}</div>
     </div>
     <div class="bsec"><div class="bsec-hd"><span class="city">終極題｜佀廣洋會不會上？<small>第 1 選區（桃園區）14 號・無黨籍・應選 12 席</small></span></div>
       <div class="yn">
@@ -686,8 +707,8 @@ function shareCard(){
 }
 function remoteGuide(){
   return `<div class="card guide"><div class="eyebrow">遠端參加（不用登入）</div><h3>三步驟把選票傳給主持人</h3><ol>
-    <li>到「選手報名」把<b>選手 1</b> 改成你的名字</li>
-    <li>回到這頁，在選手 1 的選票上選好六都、加倍卡、議會席次和佀廣洋，按<b>投入票匭・封存</b></li>
+    <li>在「填選票」上方點<b>自己的名字</b></li>
+    <li>在自己的選票上選好六都、加倍卡、桃園區議員 12 位和佀廣洋，按<b>投入票匭・封存</b></li>
     <li>按<b>複製選票代碼</b>，貼到 LINE 傳給主持人</li></ol>
     <p class="muted small" style="margin:8px 0 0">開獎和比分在主持人那邊進行，終極題要押幾分直接跟主持人說。</p></div>`;
 }
@@ -705,11 +726,11 @@ function vReveal(){
     </div>`;
   }).join('');
   const cDone = S.res.rev.council;
-  const council = `<div class="rbox ${cDone?'done':''}"><div class="t"><h3>桃園市議會</h3><small>加分題</small></div>
-    ${cDone ? `<div class="res"><div><div class="w"><span style="color:var(--kmt)">藍 ${S.res.kmt}</span>・<span style="color:var(--dpp)">綠 ${S.res.dpp}</span></div><small class="muted">應選 ${SEATS} 席</small></div></div>
+  const council = `<div class="rbox ${cDone?'done':''}"><div class="t"><h3>桃園區議員</h3><small>第 1 選區</small></div>
+    ${cDone ? `<div class="res"><div><div class="w">${D1_SEATS} 人當選</div><small class="muted">${PIDS.map(id => esc(pname(id)) + ' 中 ' + d1Hits(id)).join('・')}</small></div></div>
       <div class="mini">${PIDS.map(id => { const pt = councilPts(id); return `<span style="--pc:${pc(id)}" class="${pt>0?'ok':''}">${esc(pname(id))} ${sgn(pt)}</span>`}).join('')}</div>
       <div class="btns"><button class="btn ghost" data-replay="council">重播</button><button class="undo" data-undo="council">撤回</button></div>`
-    : `<p class="muted small" style="margin:0">國民黨、民進黨各拿幾席？</p><div class="btns"><button class="btn" data-open="council">開獎</button></div>`}
+    : `<p class="muted small" style="margin:0">19 人搶 ${D1_SEATS} 席，誰會上？</p><div class="btns"><button class="btn" data-open="council">開獎</button></div>`}
   </div>`;
   const fDone = S.res.rev.final;
   const wagers = PIDS.map(id => { const p = S.players[id], mx = maxWager(id);
@@ -740,7 +761,7 @@ function vBoard(){
     const id = x.id, cities = CITIES.reduce((a,c) => a + (cityPts(id,c)||0), 0), hits = CITIES.filter(c => (cityPts(id,c)||0) > 0).length;
     return `<div class="lrow r${x.rk}" data-row="${id}" style="--pc:${pc(id)}"><div class="rank">${x.rk}</div>
       <div style="min-width:0"><div class="nm">${esc(pname(id))}</div><div class="bd">
-        <span>六都 <b>${cities}</b>（中 ${hits}）</span><span>議會 <b>${councilPts(id) ?? '—'}</b></span><span>終極 <b>${fDone ? sgn(finalPts(id)) : '—'}</b></span></div></div>
+        <span>六都 <b>${cities}</b>（中 ${hits}）</span><span>桃園區 <b>${councilPts(id) ?? '—'}</b>${S.res.rev.council ? `（中 ${d1Hits(id)}）` : ''}</span><span>終極 <b>${fDone ? sgn(finalPts(id)) : '—'}</b></span></div></div>
       <div class="tot">${x.t}</div></div>`;
   }).join('');
   return `${champ}<div class="card"><div class="eyebrow">${fDone ? '最終成績' : `即時排名・已開 ${revCount()}/8 題`}</div><h2 style="margin-bottom:14px">總排名</h2>
@@ -768,10 +789,10 @@ function openPicker(key){
   ac();
   let body;
   if(key === 'council'){
-    body = `<div class="eyebrow">加分題・主持人輸入</div><h2>桃園市議會開票結果</h2>
-      <div class="in2"><label for="in-kmt" style="color:var(--kmt)">國民黨席次<input id="in-kmt" type="number" min="0" max="${SEATS}" inputmode="numeric"></label>
-      <label for="in-dpp" style="color:var(--dpp)">民進黨席次<input id="in-dpp" type="number" min="0" max="${SEATS}" inputmode="numeric"></label></div>
-      <div class="ov-row"><button class="btn ghost" data-act="close">取消</button><button class="btn" data-act="go-council">開獎</button></div>`;
+    pickD1 = [];
+    body = `<div class="eyebrow">第二關・主持人點選</div><h2>桃園區議員：點出 ${D1_SEATS} 位當選人</h2>
+      <div class="ov-d1">${D1.map(x => `<button data-pd1="${x.no}" aria-pressed="false" title="${x.n}"><b>${x.no}</b>${d1short(x)}</button>`).join('')}</div>
+      <div class="ov-row"><span class="muted" id="pd1-n" style="margin-right:auto;align-self:center">已選 0/${D1_SEATS}</span><button class="btn ghost" data-act="close">取消</button><button class="btn" data-act="go-council" id="pd1-go" disabled>開獎</button></div>`;
   } else if(key === 'final'){
     body = `<div class="eyebrow">終極題・主持人點選</div><h2>佀廣洋 選舉結果</h2><p class="muted small" style="margin:0">點下去立刻倒數開獎</p>
       <div class="ov-pick"><button data-final="yes" style="--pcol:var(--red)"><span class="dot"></span>當選</button><button data-final="no" style="--pcol:var(--oth)"><span class="dot"></span>落選</button></div>
@@ -787,6 +808,7 @@ function openPicker(key){
 
 /* ---------- overlay: reveal shows ---------- */
 let revealToken = 0;
+let pickD1 = [];
 async function playReveal(key){
   const tok = ++revealToken, alive = () => tok === revealToken;
   localPlayed.add(key);
@@ -831,21 +853,30 @@ async function countUp(el, to, ms){
     if(v !== last){ el.textContent = v; sTick(); last = v; } if(k >= 1) break; await sleep(30); }
 }
 async function revealCouncil(alive){
-  const r = S.res, before = leadersExcluding('council');
-  ov.innerHTML = `<div class="ovc" role="dialog" aria-modal="true"><div class="eyebrow">加分題・桃園市議會</div><h2 id="rv-h">席次開出中…</h2>
-    <div class="two"><div><div class="slot" id="s1"><span class="v num" id="v1" style="color:var(--kmt)">0</span></div><div class="cap" style="color:var(--kmt)">國民黨</div></div>
-    <div><div class="slot" id="s2"><span class="v num" id="v2" style="color:var(--dpp)">0</span></div><div class="cap" style="color:var(--dpp)">民進黨</div></div></div>
-    <div class="prs" id="prs"></div><div class="ov-row"><button class="btn gold" data-act="close" id="rv-x" hidden>繼續</button></div></div>`;
+  const wins = S.res.d1win.slice(), before = leadersExcluding('council');
+  ov.innerHTML = `<div class="ovc" role="dialog" aria-modal="true"><div class="eyebrow">第二關・桃園市議員第 1 選區</div><h2 id="rv-h">當選名單開出中… 0/${D1_SEATS}</h2>
+    <div class="chips">${D1.map(x => `<div class="chip2" id="c-${x.no}" title="${x.n}"><b>${x.no}</b>${d1short(x)}</div>`).join('')}</div>
+    <div class="prs" id="prs">${PIDS.map(id => `<div class="pr" style="--pc:${pc(id)}"><span class="nm">${esc(pname(id))}<small>押 ${normD1(S.players[id].d1).length} 位</small></span><span class="mk">命中</span><span class="hitn" id="h-${id}">0</span></div>`).join('')}</div>
+    <div class="ov-row"><button class="btn gold" data-act="close" id="rv-x" hidden>繼續</button></div></div>`;
   ov.hidden = false;
-  await countUp($('#v1'), r.kmt, 1600); if(!alive()) return; $('#s1').classList.add('win'); sBoom();
-  await sleep(400);
-  await countUp($('#v2'), r.dpp, 1600); if(!alive()) return; $('#s2').classList.add('win'); sBoom(); sLand();
-  $('#rv-h').textContent = `其他政黨與無黨籍 ${SEATS - r.kmt - r.dpp} 席`;
-  await sleep(600);
+  const order = wins.slice().sort(() => Math.random() - .5), hits = Object.fromEntries(PIDS.map(id => [id, 0]));
+  for(let i = 0; i < order.length; i++){
+    if(!alive()) return;
+    await sleep(RM ? 0 : (i < order.length - 3 ? 650 : 1300));
+    if(!alive()) return;
+    const no = order[i], chip = $('#c-' + no); if(chip) chip.classList.add('hit');
+    $('#rv-h').textContent = `${d1of(no).n} 當選！ ${i+1}/${order.length}`;
+    i >= order.length - 3 ? (sBoom(), sLand()) : tone(660 + i*40, .12, 'triangle', .07);
+    PIDS.forEach(id => { if(normD1(S.players[id].d1).includes(no)){ hits[id]++; const el = $('#h-' + id); if(el){ el.textContent = hits[id]; el.classList.remove('bump'); void el.offsetWidth; } } });
+  }
+  if(!alive()) return;
+  $('#rv-h').textContent = `${D1_SEATS} 席全部開出！`; flash(); shake(ov.querySelector('.ovc'));
+  await sleep(700);
+  const prs = $('#prs'); prs.innerHTML = '';
   for(const id of PIDS){
     if(!alive()) return;
-    const p = S.players[id], cp = councilParts(id), pt = cp.kmt.pts + cp.dpp.pts;
-    $('#prs').insertAdjacentHTML('beforeend', `<div class="pr" style="--pc:${pc(id)}"><span class="nm">${esc(pname(id))}<small>藍 ${p.kmt}（差 ${cp.kmt.diff}）・綠 ${p.dpp}（差 ${cp.dpp.diff}）</small></span><span class="mk">${pt>=30?'神準':pt>0?'最接近':''}</span><span class="d ${cls(pt)}">${sgn(pt)}</span></div>`);
+    const h = d1Hits(id), pt = councilPts(id);
+    prs.insertAdjacentHTML('beforeend', `<div class="pr" style="--pc:${pc(id)}"><span class="nm">${esc(pname(id))}<small>押中 ${h}/${D1_SEATS}</small></span><span class="mk">${h===D1_SEATS?'全中！':''}</span><span class="d ${cls(pt)}">${sgn(pt)}</span></div>`);
     pt > 0 ? sGood() : tone(300,.08,'sine',.04); renderStrip(); await sleep(RM?0:380);
   }
   await leadCheck(before, alive);
@@ -913,8 +944,17 @@ document.addEventListener('click', e => {
     else if(cur2.length >= DBL_MAX){ toast(`加倍卡只有 ${DBL_MAX} 張，先取消另一張`); return; }
     else { p.dbls = cur2.concat(d.dbl); tone(660,.1,'triangle',.06); }
     save(cur); render(); return; }
-  if(d.step){ const [f, n] = d.step.split(':'); const o = f === 'kmt' ? 'dpp' : 'kmt';
-    p[f] = Math.max(0, Math.min(SEATS - p[o], p[f] + Number(n))); sTick(); save(cur); render(); return; }
+  if(d.d1){ const no = Number(d.d1), mine = normD1(p.d1);
+    if(mine.includes(no)) p.d1 = mine.filter(n => n !== no);
+    else if(mine.length >= D1_SEATS){ toast(`只能勾 ${D1_SEATS} 位，先取消一位`); return; }
+    else { p.d1 = normD1(mine.concat(no)); justStamped = 'd1:' + no; }
+    tone(150,.08,'square',.08); save(cur); render(); justStamped = null; return; }
+  if(d.pd1){ const no = Number(d.pd1);
+    if(pickD1.includes(no)) pickD1 = pickD1.filter(n => n !== no);
+    else if(pickD1.length < D1_SEATS) pickD1.push(no);
+    else { toast(`只能選 ${D1_SEATS} 位`); return; }
+    b.setAttribute('aria-pressed', pickD1.includes(no)); sTick();
+    $('#pd1-n').textContent = `已選 ${pickD1.length}/${D1_SEATS}`; $('#pd1-go').disabled = pickD1.length !== D1_SEATS; return; }
   if(d.sgy){ p.sgy = d.sgy; justStamped = 'sgy:' + d.sgy; tone(150,.08,'square',.08); save(cur); render(); justStamped = null; return; }
   if(d.wager){ const [id, v] = d.wager.split(':'), pl = S.players[id], mx = maxWager(id);
     pl.wager = v === 'all' ? mx : Math.max(0, Math.min(mx, (pl.wager||0) + Number(v))); if(v==='all') sBoom(); else sTick(); save(id); render(); return; }
@@ -929,9 +969,8 @@ document.addEventListener('click', e => {
     case 'close': closeOv(); break;
     case 'champ': closeOv(); setTab('board'); setTimeout(confetti, 500); break;
     case 'go-council': {
-      const k = parseInt($('#in-kmt').value, 10), g = parseInt($('#in-dpp').value, 10);
-      if(!(k >= 0 && g >= 0 && k + g <= SEATS)){ toast(`請輸入 0–${SEATS} 的席次，兩黨加總不超過 ${SEATS}`); break; }
-      S.res.kmt = k; S.res.dpp = g; S.res.rev.council = true; save('r-council'); playReveal('council'); break; }
+      if(pickD1.length !== D1_SEATS){ toast(`請選滿 ${D1_SEATS} 位當選人`); break; }
+      S.res.d1win = normD1(pickD1); S.res.rev.council = true; save('r-council'); playReveal('council'); break; }
     case 'lock': p.locked = true; sBoom(); save(cur); { const nx = PIDS.find(id => !S.players[id].locked); if(nx){ cur = nx; ls.set('egs-cur-' + room, cur); } } render(); toast('選票已封存'); break;
     case 'unlock': p.locked = false; save(cur); render(); break;
     case 'copy-link': {
@@ -947,7 +986,7 @@ document.addEventListener('click', e => {
     case 'import': {
       const v = decodeBallot(impText);
       if(!v){ toast('讀不到代碼，請把整段訊息貼上'); break; }
-      Object.assign(p, {name: v.name || p.name, picks: v.picks, dbls: v.dbls, kmt: v.kmt, dpp: v.dpp, sgy: v.sgy, locked: true});
+      Object.assign(p, {name: v.name || p.name, picks: v.picks, dbls: v.dbls, d1: v.d1, sgy: v.sgy, locked: true});
       impText = ''; impOpen = false; sBoom(); save(cur); render(); toast(`已匯入 ${pname(cur)} 的選票`);
       break; }
     case 'sound': soundOn = !soundOn; ls.set('egs-sound', soundOn); b.setAttribute('aria-pressed', soundOn); b.textContent = '音效 ' + (soundOn?'開':'關'); break;
